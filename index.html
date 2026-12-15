@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國中生活科技｜麵包板與基礎電路互動教學模擬器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tab-btn-active {
+      background-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .current-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDash var(--flow-speed, 0.8s) linear infinite;
+    }
+    .bb-hole {
+      cursor: pointer;
+      transition: fill 0.15s ease, r 0.15s ease;
+    }
+    .bb-hole:hover {
+      stroke: #2563eb;
+      stroke-width: 1.5;
+    }
+    .lcd-font {
+      font-family: 'Courier New', ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.05em;
+    }
+    .custom-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    .custom-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #1d4ed8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-inner shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <circle cx="7" cy="9" r="1" fill="currentColor"/><circle cx="12" cy="9" r="1" fill="currentColor"/><circle cx="17" cy="9" r="1" fill="currentColor"/>
+            <circle cx="7" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="15" r="1" fill="currentColor"/><circle cx="17" cy="15" r="1" fill="currentColor"/>
+            <line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">國中生活科技｜麵包板與基礎電路教學模擬器</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40">108課綱・電與控制</span>
+          </div>
+          <p class="text-xs text-slate-300 hidden sm:block">電子零件・歐姆定律・串並聯・麵包板透視・三用電表實測・30 題隨機循環題庫</p>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
+        <span class="text-slate-400">學習進度</span>
+        <div class="w-24 h-2 bg-slate-700 rounded-full overflow-hidden">
+          <div id="overallProgressBar" class="h-full bg-blue-400 transition-all duration-300" style="width: 10%"></div>
+        </div>
+        <span id="overallProgressText" class="font-bold text-blue-300">10%</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs (6 Sections) -->
+    <div class="bg-white text-slate-700 border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap gap-1.5" role="tablist">
+        <button type="button" data-tab="parts" class="tab-btn tab-btn-active flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition">1. 電子零件</button>
+        <button type="button" data-tab="ohm" class="tab-btn flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">2. 歐姆定律</button>
+        <button type="button" data-tab="seriesParallel" class="tab-btn flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">3. 串聯與並聯</button>
+        <button type="button" data-tab="breadboardInfo" class="tab-btn flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">4. 麵包板透視</button>
+        <button type="button" data-tab="lab" class="tab-btn flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">5. 麵包板實作＋電表</button>
+        <button type="button" data-tab="quiz" class="tab-btn flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">6. 隨機題庫測驗</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- ==================== TAB 1: 基本電路與 6 大電子零件 ==================== -->
+    <section id="tab-parts" class="tab-panel space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">一、基本電路組成與 6 大常用電子零件</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">一個完整的基本電路包含<strong>電源（電池）</strong>、<strong>導線（電線）</strong>、<strong>控制元件（開關）</strong>與<strong>負載（LED、電阻、電容）</strong>，形成「通路」電流才能流動！</p>
+        </div>
+        <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 shrink-0">點擊下方零件卡片認識實體外觀與電路符號</span>
+      </div>
+
+      <!-- 6 Component Cards Grid -->
+      <div id="partsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Mini Interactive Basic Circuit Concept Bar -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs font-bold text-amber-400">⚡ 電路三種狀態速記（通路・斷路・短路）</div>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <strong>通路：</strong>開關接通、電流順利通過負載（LED發亮）。｜
+            <strong>斷路：</strong>開關打開或導線鬆脫，電流中斷。｜
+            <strong>短路：</strong>電流未經過負載直接從正極連回負極，瞬間電流過大極易發燙燒毀電池！
+          </p>
+        </div>
+        <button type="button" data-goto="ohm" class="goto-btn px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold shrink-0 transition">下一步：體驗歐姆定律 →</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 電壓、電流、電阻與歐姆定律 ==================== -->
+    <section id="tab-ohm" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">二、電壓 (V)、電流 (I)、電阻 (R) 與歐姆定律</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">用「水管水流」就能秒懂三者關係，拖曳下方滑桿即時觀察 <strong>V = I × R</strong> 如何影響電流速度與 LED 亮度！</p>
+      </div>
+
+      <!-- 3 Concept Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border-2 border-rose-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-rose-700">電壓 Voltage (V)</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-rose-50 text-rose-700">單位：伏特 (V)</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">就像水塔的<strong>「水位高度差（水壓）」</strong>，是推動電荷在導線中流動的推力。電壓越高，推動電流的力量越大。</p>
+        </div>
+        <div class="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-blue-700">電流 Current (I)</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">單位：安培 (A) / mA</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">就像水管中的<strong>「水流量大小」</strong>，代表每秒流過導線截面的電量（1 A = 1000 mA）。一般 LED 安全工作電流約 10～20 mA。</p>
+        </div>
+        <div class="bg-white rounded-2xl border-2 border-amber-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-amber-800">電阻 Resistance (R)</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800">單位：歐姆 (Ω)</span>
+          </div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">就像水管的<strong>「狹窄阻礙程度」</strong>，用來限制電流大小、保護 LED 不會因電流過大而燒毀。</p>
+        </div>
+      </div>
+
+      <!-- Interactive Ohm's Law Simulator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">🧪 互動歐姆定律實驗室（I = (V − V<sub>LED</sub>) ÷ R）</h3>
+            <span id="ohmStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">LED 正常發亮</span>
+          </div>
+
+          <!-- Animated Circuit SVG -->
+          <div class="bg-slate-950 rounded-xl p-3 border border-slate-800">
+            <svg viewBox="0 0 520 220" class="w-full h-auto block">
+              <!-- Outer Wire Loop -->
+              <rect x="75" y="42" width="370" height="136" rx="14" fill="none" stroke="#475569" stroke-width="5" />
+              <!-- Animated Current Flow Overlay -->
+              <rect id="ohmFlowLoop" x="75" y="42" width="370" height="136" rx="14" fill="none" stroke="#38bdf8" stroke-width="4" class="current-flow" />
+
+              <!-- Battery (Left) -->
+              <g transform="translate(55, 84)">
+                <rect x="0" y="0" width="40" height="52" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="2" />
+                <text x="20" y="19" text-anchor="middle" font-size="11" fill="#f87171" font-weight="bold">+</text>
+                <text id="ohmSvgV" x="20" y="34" text-anchor="middle" font-size="11" fill="#ffffff" font-weight="bold">6.0V</text>
+                <text x="20" y="47" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="bold">−</text>
+              </g>
+
+              <!-- Resistor (Top) -->
+              <g transform="translate(205, 26)">
+                <rect x="0" y="0" width="110" height="32" rx="8" fill="#fde68a" stroke="#b45309" stroke-width="2" />
+                <rect x="18" y="0" width="8" height="32" fill="#dc2626" />
+                <rect x="38" y="0" width="8" height="32" fill="#7c3aed" />
+                <rect x="58" y="0" width="8" height="32" fill="#92400e" />
+                <rect x="84" y="0" width="6" height="32" fill="#eab308" />
+                <text id="ohmSvgR" x="55" y="50" text-anchor="middle" font-size="12" fill="#fde68a" font-weight="bold">R = 330 Ω</text>
+              </g>
+
+              <!-- LED (Right) -->
+              <g transform="translate(425, 84)">
+                <circle id="ohmLedGlow" cx="20" cy="26" r="34" fill="#ef4444" opacity="0.35" />
+                <circle id="ohmLedBulb" cx="20" cy="26" r="18" fill="#ef4444" stroke="#fca5a5" stroke-width="2" />
+                <text x="20" y="30" text-anchor="middle" font-size="10" fill="#ffffff" font-weight="bold">LED</text>
+                <text id="ohmLedWarning" x="20" y="62" text-anchor="middle" font-size="10" fill="#fca5a5" font-weight="bold">安全亮度</text>
+              </g>
+
+              <!-- Current Label (Bottom) -->
+              <rect x="175" y="160" width="170" height="32" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+              <text id="ohmSvgI" x="260" y="180" text-anchor="middle" font-size="13" fill="#38bdf8" font-weight="bold">I = 12.1 mA</text>
+            </svg>
+          </div>
+
+          <!-- Sliders -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-rose-700">電源電壓 (V)</span>
+                <span id="ohmVVal" class="text-slate-900">6.0 V</span>
+              </div>
+              <input id="ohmVSlider" type="range" min="1.5" max="9.0" step="0.5" value="6.0" class="w-full custom-range" />
+              <div class="flex justify-between text-[10px] text-slate-500"><span>1.5V (1顆電池)</span><span>6V</span><span>9V (方型電池)</span></div>
+            </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-amber-800">限流電阻 (R)</span>
+                <span id="ohmRVal" class="text-slate-900">330 Ω</span>
+              </div>
+              <input id="ohmRSlider" type="range" min="50" max="1000" step="10" value="330" class="w-full custom-range" />
+              <div class="flex justify-between text-[10px] text-slate-500"><span>50 Ω (阻礙小)</span><span>330 Ω</span><span>1000 Ω (1kΩ)</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Ohm's Law Formula Triangle & Live Calculation -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-900">📐 歐姆定律三大公式與即時算式</h3>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="text-xs font-bold text-rose-700">求電壓</div>
+              <div class="text-base font-black text-slate-900 mt-1">V = I × R</div>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="text-xs font-bold text-blue-700">求電流</div>
+              <div class="text-base font-black text-slate-900 mt-1">I = V ÷ R</div>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-xs font-bold text-amber-800">求電阻</div>
+              <div class="text-base font-black text-slate-900 mt-1">R = V ÷ I</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs leading-relaxed">
+            <div class="font-bold text-slate-800">🔎 即時計算結果（紅光 LED 順向壓降約 2.0V）：</div>
+            <div id="ohmCalcDetail" class="font-mono text-blue-800 bg-white p-2.5 rounded-lg border border-slate-200"></div>
+            <ul class="list-disc pl-4 space-y-1 text-slate-700">
+              <li><strong>電壓不變時：</strong>電阻越大 → 電流越<strong>小</strong>（成反比），LED 越暗。</li>
+              <li><strong>電阻不變時：</strong>電壓越高 → 電流越<strong>大</strong>（成正比），LED 越亮。</li>
+              <li><strong>安全提醒：</strong>若電流超過 <strong>25 mA</strong>，LED 會過熱燒毀；若電壓低於 <strong>2.0V</strong>，紅光 LED 無法導通發亮！</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 串聯與並聯 ==================== -->
+    <section id="tab-seriesParallel" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">三、串聯電路 vs 並聯電路互動比較</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">親自點擊下方兩個電路的「模擬 LED 1 拔除（斷路）」按鈕，觀察串聯與並聯的最大差異！</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Series Card -->
+        <div class="bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black text-indigo-900">🔗 串聯電路（Series）</h3>
+              <p class="text-xs text-slate-600">元件頭尾相接，電流只有「唯一一條路徑」</p>
+            </div>
+            <button id="toggleSeriesBreakBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 transition">🔌 模擬拔除 LED 1</button>
+          </div>
+
+          <div class="bg-slate-950 rounded-xl p-3">
+            <svg viewBox="0 0 420 180" class="w-full h-auto block">
+              <rect x="45" y="38" width="330" height="106" rx="12" fill="none" stroke="#475569" stroke-width="4" />
+              <rect id="seriesFlow" x="45" y="38" width="330" height="106" rx="12" fill="none" stroke="#818cf8" stroke-width="3.5" class="current-flow" />
+              <!-- Battery 6V -->
+              <rect x="25" y="68" width="40" height="44" rx="5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="45" y="94" text-anchor="middle" font-size="11" fill="#ffffff" font-weight="bold">6V</text>
+              <!-- LED 1 -->
+              <g id="seriesLed1Group" transform="translate(145, 22)">
+                <circle id="seriesLed1Glow" cx="16" cy="16" r="24" fill="#f59e0b" opacity="0.35" />
+                <circle id="seriesLed1Bulb" cx="16" cy="16" r="14" fill="#f59e0b" stroke="#fde68a" stroke-width="2" />
+                <text x="16" y="20" text-anchor="middle" font-size="9" fill="#0f172a" font-weight="bold">LED1</text>
+              </g>
+              <!-- LED 2 -->
+              <g transform="translate(265, 22)">
+                <circle id="seriesLed2Glow" cx="16" cy="16" r="24" fill="#f59e0b" opacity="0.35" />
+                <circle id="seriesLed2Bulb" cx="16" cy="16" r="14" fill="#f59e0b" stroke="#fde68a" stroke-width="2" />
+                <text x="16" y="20" text-anchor="middle" font-size="9" fill="#0f172a" font-weight="bold">LED2</text>
+              </g>
+              <text id="seriesReadout" x="210" y="164" text-anchor="middle" font-size="11" fill="#c7d2fe" font-weight="bold">V1=2V, V2=2V, 電阻2V｜I = 10 mA（處處相等）</text>
+            </svg>
+          </div>
+
+          <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+            <li><strong>電壓分壓：</strong>總電壓等於各元件電壓之和（V<sub>總</sub> = V<sub>1</sub> + V<sub>2</sub> + …）。</li>
+            <li><strong>電流相等：</strong>流經每個元件的電流都完全相同（I<sub>總</sub> = I<sub>1</sub> = I<sub>2</sub>）。</li>
+            <li><strong>斷路影響：</strong>只要其中一個元件壞掉或拔除，<strong>整條電路全部熄滅</strong>！</li>
+          </ul>
+        </div>
+
+        <!-- Parallel Card -->
+        <div class="bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black text-emerald-900">🔀 並聯電路（Parallel）</h3>
+              <p class="text-xs text-slate-600">元件並列在相同兩端，電流有「多條獨立支路」</p>
+            </div>
+            <button id="toggleParallelBreakBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 transition">🔌 模擬拔除 LED 1</button>
+          </div>
+
+          <div class="bg-slate-950 rounded-xl p-3">
+            <svg viewBox="0 0 420 180" class="w-full h-auto block">
+              <!-- Outer loop (Branch 2) -->
+              <rect x="45" y="28" width="320" height="122" rx="10" fill="none" stroke="#475569" stroke-width="4" />
+              <rect id="parallelFlow2" x="45" y="28" width="320" height="122" rx="10" fill="none" stroke="#34d399" stroke-width="3.5" class="current-flow" />
+              <!-- Inner branch (Branch 1) -->
+              <line x1="210" y1="28" x2="210" y2="150" stroke="#475569" stroke-width="4" />
+              <line id="parallelFlow1" x1="210" y1="28" x2="210" y2="150" stroke="#34d399" stroke-width="3.5" class="current-flow" />
+              <!-- Battery 6V -->
+              <rect x="25" y="68" width="40" height="44" rx="5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="45" y="94" text-anchor="middle" font-size="11" fill="#ffffff" font-weight="bold">6V</text>
+              <!-- LED 1 (Branch 1) -->
+              <g id="parallelLed1Group" transform="translate(194, 72)">
+                <circle id="parallelLed1Glow" cx="16" cy="16" r="24" fill="#10b981" opacity="0.4" />
+                <circle id="parallelLed1Bulb" cx="16" cy="16" r="14" fill="#10b981" stroke="#a7f3d0" stroke-width="2" />
+                <text x="16" y="20" text-anchor="middle" font-size="9" fill="#0f172a" font-weight="bold">LED1</text>
+              </g>
+              <!-- LED 2 (Branch 2) -->
+              <g transform="translate(349, 72)">
+                <circle id="parallelLed2Glow" cx="16" cy="16" r="24" fill="#10b981" opacity="0.4" />
+                <circle id="parallelLed2Bulb" cx="16" cy="16" r="14" fill="#10b981" stroke="#a7f3d0" stroke-width="2" />
+                <text x="16" y="20" text-anchor="middle" font-size="9" fill="#0f172a" font-weight="bold">LED2</text>
+              </g>
+              <text id="parallelReadout" x="210" y="168" text-anchor="middle" font-size="11" fill="#a7f3d0" font-weight="bold">各支路電壓皆 6V｜I總 = I1(12mA) + I2(12mA) = 24 mA</text>
+            </svg>
+          </div>
+
+          <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+            <li><strong>電壓相等：</strong>每條並聯支路兩端的電壓都等於電源電壓（V<sub>總</sub> = V<sub>1</sub> = V<sub>2</sub>）。</li>
+            <li><strong>電流分流：</strong>總電流等於各支路電流相加（I<sub>總</sub> = I<sub>1</sub> + I<sub>2</sub>）。</li>
+            <li><strong>獨立運作：</strong>拔除或損壞 LED 1，<strong>LED 2 依然照常發亮</strong>（家中插座與電燈就是並聯！）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Summary Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-800 border-b border-slate-200">
+              <th class="p-2.5 font-bold">比較項目</th>
+              <th class="p-2.5 font-bold text-indigo-800">串聯電路（Series）</th>
+              <th class="p-2.5 font-bold text-emerald-800">並聯電路（Parallel）</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr><td class="p-2.5 font-bold">電流路徑</td><td class="p-2.5">單一路徑</td><td class="p-2.5">多條獨立支路</td></tr>
+            <tr><td class="p-2.5 font-bold">電壓關係</td><td class="p-2.5">分壓：V<sub>總</sub> = V<sub>1</sub> + V<sub>2</sub></td><td class="p-2.5">相等：V<sub>總</sub> = V<sub>1</sub> = V<sub>2</sub></td></tr>
+            <tr><td class="p-2.5 font-bold">電流關係</td><td class="p-2.5">相等：I<sub>總</sub> = I<sub>1</sub> = I<sub>2</sub></td><td class="p-2.5">分流：I<sub>總</sub> = I<sub>1</sub> + I<sub>2</sub></td></tr>
+            <tr><td class="p-2.5 font-bold">單一元件斷路</td><td class="p-2.5">全部熄滅</td><td class="p-2.5">其他支路不受影響</td></tr>
+            <tr><td class="p-2.5 font-bold">生活實例</td><td class="p-2.5">手電筒多顆電池串接、傳統聖誕燈串</td><td class="p-2.5">家用電器插座、教室日光燈</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 麵包板說明與透視 ==================== -->
+    <section id="tab-breadboardInfo" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">四、免焊麵包板（Breadboard）內部導通結構透視</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">麵包板內部藏有金屬彈片！<strong>點擊下方麵包板上的任何一個孔洞</strong>，立即透視它和哪些孔洞在內部是「導通相連」的。</p>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 px-3 py-2 rounded-xl cursor-pointer shrink-0">
+          <input id="xrayToggle" type="checkbox" class="rounded text-amber-600" />
+          <span>⚡ 開啟全部內部銅片透視 (X-Ray)</span>
+        </label>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="overflow-x-auto">
+          <svg id="bbExplainSvg" viewBox="0 0 760 280" class="w-full min-w-[600px] h-auto block select-none"></svg>
+        </div>
+        <div id="bbExplainInfo" class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs sm:text-sm text-blue-950 font-medium">
+          👆 點擊上方麵包板的任意孔洞（例如電源軌 <span class="text-rose-600 font-bold">+</span> / <span class="text-blue-600 font-bold">−</span>，或中央元件區 <strong>a～e</strong>、<strong>f～j</strong>），觀察金色導通範圍！
+        </div>
+      </div>
+
+      <!-- 3 Golden Rules of Breadboard -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+          <h3 class="text-sm font-black text-rose-700">1. 上下電源軌（橫向導通）</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">標示紅色 <strong>+</strong> 與藍色 <strong>−</strong> 的橫排孔洞，同一整排在內部是<strong>左右橫向相通</strong>的，專門用來供應正負電源。</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-blue-200 p-4 shadow-sm">
+          <h3 class="text-sm font-black text-blue-700">2. 中央元件區（縱向 5 孔導通）</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">同一欄（同編號）中，<strong>a-b-c-d-e</strong> 五孔上下導通，<strong>f-g-h-i-j</strong> 五孔上下導通；但左右相鄰不同欄彼此<strong>不相通</strong>！</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+          <h3 class="text-sm font-black text-amber-800">3. 中央凹槽（上下隔離＋防短路）</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">中間凹槽把 <strong>e</strong> 與 <strong>f</strong> 完全隔開（不導通），可用來跨插 IC 晶片或按鍵開關。<strong>切記：電阻或 LED 兩隻腳不可插在同一縱排 5 孔中，否則會短路！</strong></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 麵包板實作模擬 ＋ 三用電表量測 ==================== -->
+    <section id="tab-lab" class="tab-panel hidden space-y-4">
+      <!-- Lab Selector Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">五、麵包板實作模擬與三用電表量測實驗室</h2>
+          <p class="text-xs text-slate-600 mt-0.5">選擇 4 種經典國中生科電路，調整開關、電壓、電阻與 LED 方向，並用右側「數位三用電表」點選麵包板測試點進行電壓、電流、電阻實測！</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-lab="basic" class="lab-preset-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white shadow-sm transition">實驗1：基本LED電路</button>
+          <button type="button" data-lab="series" class="lab-preset-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">實驗2：雙LED串聯</button>
+          <button type="button" data-lab="parallel" class="lab-preset-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">實驗3：雙LED並聯</button>
+          <button type="button" data-lab="capacitor" class="lab-preset-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">實驗4：電容延時熄滅</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Interactive Breadboard Circuit Canvas & Controls -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <h3 id="labTitle" class="text-sm sm:text-base font-black text-slate-900">實驗 1：基本 LED 限流電路</h3>
+              <p id="labDesc" class="text-xs text-slate-600">電源正極 → 開關 → 限流電阻 → LED（長腳正、短腳負）→ 回到負極。</p>
+            </div>
+            <span id="labCircuitBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">開關關閉（斷路）</span>
+          </div>
+
+          <!-- Breadboard SVG Workbench -->
+          <div class="overflow-x-auto bg-slate-100 rounded-xl border border-slate-200 p-2">
+            <svg id="labBoardSvg" viewBox="0 0 680 330" class="w-full min-w-[560px] h-auto block select-none"></svg>
+          </div>
+
+          <!-- Circuit Parameters & Interactive Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <button id="labPowerBtn" type="button" class="px-3 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+              ⏻ 閉合開關（通電）
+            </button>
+
+            <div class="bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+              <div class="text-[10px] font-bold text-slate-500">電源電壓</div>
+              <select id="labVoltSelect" class="w-full text-xs font-bold text-slate-900 bg-transparent focus:outline-none mt-0.5">
+                <option value="3">3.0 V（2顆乾電池）</option>
+                <option value="6" selected>6.0 V（4顆乾電池）</option>
+                <option value="9">9.0 V（方型電池）</option>
+              </select>
+            </div>
+
+            <div class="bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+              <div class="text-[10px] font-bold text-slate-500">限流電阻值</div>
+              <select id="labResSelect" class="w-full text-xs font-bold text-slate-900 bg-transparent focus:outline-none mt-0.5">
+                <option value="100">100 Ω（注意可能過流）</option>
+                <option value="220">220 Ω（紅紅棕）</option>
+                <option value="330" selected>330 Ω（橙橙棕）</option>
+                <option value="470">470 Ω（黃紫棕）</option>
+                <option value="1000">1000 Ω / 1kΩ（棕黑紅）</option>
+              </select>
+            </div>
+
+            <button id="labFaultBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition">
+              🔄 測試 LED 反接
+            </button>
+          </div>
+
+          <!-- Capacitor Charge Meter (Only visible in Lab 4) -->
+          <div id="capStatusRow" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-indigo-900">🔋 1000µF 電解電容儲電量（斷電後會緩慢放電維持 LED 發亮！）</span>
+            <div class="flex items-center gap-2">
+              <div class="w-32 h-2.5 bg-indigo-200 rounded-full overflow-hidden">
+                <div id="capChargeBar" class="h-full bg-indigo-600 transition-all duration-100" style="width: 0%"></div>
+              </div>
+              <span id="capChargeText" class="font-mono font-bold text-indigo-900">0.00 V</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Digital Multimeter (三用電表) -->
+        <div class="lg:col-span-4 bg-amber-400 rounded-2xl border-4 border-slate-900 p-4 shadow-lg space-y-3.5 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-black tracking-wider uppercase text-slate-800">DIGITAL MULTIMETER</div>
+              <h3 class="text-base font-black">數位三用電表</h3>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-bold">教學實測版</span>
+          </div>
+
+          <!-- LCD Display -->
+          <div class="bg-[#c7d6b8] border-4 border-slate-800 rounded-xl p-3 shadow-inner">
+            <div class="flex justify-between text-[10px] font-bold text-slate-700 mb-1">
+              <span id="dmmModeLcd">OFF</span>
+              <span id="dmmRangeLcd">AUTO</span>
+            </div>
+            <div id="dmmValueLcd" class="lcd-font text-right text-3xl font-black text-slate-900 tracking-wider">----</div>
+            <div id="dmmSubLcd" class="text-right text-[11px] font-bold text-slate-700 mt-0.5">請先選擇量測檔位</div>
+          </div>
+
+          <!-- Rotary Mode Buttons -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-black text-slate-900">1. 旋轉切換量測檔位：</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-dmm="OFF" class="dmm-mode-btn px-2.5 py-2 rounded-lg text-xs font-black bg-slate-900 text-white shadow">OFF 關機</button>
+              <button type="button" data-dmm="DCV" class="dmm-mode-btn px-2.5 py-2 rounded-lg text-xs font-black bg-white/90 hover:bg-white text-slate-900 border border-slate-800">DCV 直流電壓(V)</button>
+              <button type="button" data-dmm="DCA" class="dmm-mode-btn px-2.5 py-2 rounded-lg text-xs font-black bg-white/90 hover:bg-white text-slate-900 border border-slate-800">DCA 直流電流(mA)</button>
+              <button type="button" data-dmm="OHM" class="dmm-mode-btn px-2.5 py-2 rounded-lg text-xs font-black bg-white/90 hover:bg-white text-slate-900 border border-slate-800">Ω 電阻檔(斷電測)</button>
+            </div>
+          </div>
+
+          <!-- Probe Target Selector -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-black text-slate-900">2. 紅／黑探棒接觸量測點：</div>
+            <div id="dmmProbeList" class="grid grid-cols-1 gap-1.5"></div>
+          </div>
+
+          <!-- Multimeter Live Probe Guidance Box -->
+          <div id="dmmHintBox" class="bg-slate-900/90 text-amber-100 rounded-xl p-3 text-[11px] leading-relaxed">
+            <strong>💡 三用電表口訣：</strong>測<strong>電壓</strong>用「並聯」、測<strong>電流</strong>用「串聯」、測<strong>電阻</strong>一定要先「關閉電源」！
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedicated Multimeter Operation Guide (What / How / Where to Probe) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <h3 class="text-sm sm:text-base font-black text-slate-900">📖 數位三用電表操作使用說明（測什麼・怎麼測・探棒接哪裡）</h3>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">紅探棒(+)・黑探棒(−)</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl p-3.5 bg-blue-50/70 border border-blue-200 space-y-1.5">
+            <div class="font-black text-blue-900 text-sm">1. 測直流電壓（DCV 檔）</div>
+            <div><strong>怎麼測：</strong>電路須<strong>通電</strong>，紅黑探棒與待測元件<strong>「並聯」</strong>跨接兩端。</div>
+            <div><strong>要接哪裡：</strong>
+              <ul class="list-disc pl-4 mt-1 space-y-0.5 text-slate-700">
+                <li><strong>電池總電壓：</strong>紅接上方紅軌(+)、黑接下方藍軌(−)</li>
+                <li><strong>限流電阻分壓：</strong>紅接電阻左腳（進電端）、黑接右腳</li>
+                <li><strong>LED 壓降：</strong>紅接 LED 長腳(+)、黑接短腳(−)</li>
+                <li><strong>電容電壓：</strong>紅接電容正極(+)、黑接白色條紋負極(−)</li>
+              </ul>
+            </div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+            <div class="font-black text-emerald-900 text-sm">2. 測直流電流（DCA / mA 檔）</div>
+            <div><strong>怎麼測：</strong>電路須<strong>通電</strong>，將導線拆開缺口把電表<strong>「串聯」</strong>接入迴路。</div>
+            <div><strong>要接哪裡：</strong>
+              <ul class="list-disc pl-4 mt-1 space-y-0.5 text-slate-700">
+                <li><strong>主幹線總電流：</strong>串接於開關輸出端與電阻之間</li>
+                <li><strong>並聯支路電流：</strong>串接於該支路電阻或 LED 的進電端</li>
+                <li><strong class="text-rose-700">⚠ 安全禁區：</strong>嚴禁把電流檔直接並聯在電池正負極（會短路燒斷保險絲！）</li>
+              </ul>
+            </div>
+          </div>
+          <div class="rounded-xl p-3.5 bg-amber-50/70 border border-amber-200 space-y-1.5">
+            <div class="font-black text-amber-900 text-sm">3. 測電阻值（Ω 歐姆檔）</div>
+            <div><strong>怎麼測：</strong><strong class="text-rose-700">務必先切斷電源開關（斷電）</strong>，再將紅黑探棒跨接於電阻兩端。</div>
+            <div><strong>要接哪裡：</strong>
+              <ul class="list-disc pl-4 mt-1 space-y-0.5 text-slate-700">
+                <li><strong>限流電阻阻值：</strong>紅、黑探棒分別接觸電阻左右兩支金屬腳（電阻無極性可互換）</li>
+                <li><strong>安全提醒：</strong>帶電測電阻會受外部電壓干擾而顯示錯誤甚至損壞電表！</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: 30題題庫・每次隨機抽10題循環測驗 ==================== -->
+    <section id="tab-quiz" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg font-bold text-slate-900">📝 課後學習小測驗（30 題完整題庫・隨機抽 10 題）</h2>
+            <span id="quizRoundBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">第 1 回合</span>
+            <span id="quizPoolBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">題庫進度：已練 0 / 30 題</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">系統每次從 30 題題庫中隨機抽取 10 題（優先抽未做過的題目），對完答案複習詳解後，點擊「再抽新 10 題」即可反覆循環練習！</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="quizNewRoundBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-sm transition">🎲 隨機再抽新 10 題</button>
+          <button id="quizSubmitBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition">✔ 交卷對答案</button>
+        </div>
+      </div>
+
+      <!-- Result Box -->
+      <div id="quizResultBox" class="hidden bg-white rounded-2xl border-2 border-blue-600 p-5 shadow-md space-y-4"></div>
+
+      <!-- Questions -->
+      <div id="quizQuestionsContainer" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-bold text-white bg-slate-900 border border-slate-700"></div>
+
+  <script>
+    // ==================== DATA: 6 CORE ELECTRONIC PARTS ====================
+    const ELECTRONIC_PARTS = [
+      {
+        id: 'battery', name: '電池（直流電源）', en: 'Battery / DC Power Source', polarity: '有正負極性（+ / −）',
+        role: '提供電路所需的電壓（推動電流的動力），將化學能轉換為電能。常見如 1.5V 乾電池（2顆串聯=3V、4顆=6V）或 9V 方型電池。',
+        tip: '接線時紅色線通常接正極（+）、黑色線接負極（−）；絕不可將正負極直接相接造成短路！',
+        svg: `<svg viewBox="0 0 180 76" class="w-full h-20">
+          <rect x="16" y="18" width="66" height="40" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+          <rect x="82" y="29" width="7" height="18" rx="2" fill="#cbd5e1"/>
+          <rect x="52" y="18" width="30" height="40" rx="2" fill="#d97706"/>
+          <text x="68" y="42" text-anchor="middle" font-size="14" fill="#fff" font-weight="bold">+</text>
+          <text x="32" y="42" text-anchor="middle" font-size="14" fill="#94a3b8" font-weight="bold">−</text>
+          <line x1="112" y1="38" x2="132" y2="38" stroke="#334155" stroke-width="2.5"/>
+          <line x1="132" y1="20" x2="132" y2="56" stroke="#dc2626" stroke-width="3"/>
+          <line x1="142" y1="28" x2="142" y2="48" stroke="#0f172a" stroke-width="4.5"/>
+          <line x1="142" y1="38" x2="164" y2="38" stroke="#334155" stroke-width="2.5"/>
+          <text x="138" y="70" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold">電路符號</text>
+        </svg>`
+      },
+      {
+        id: 'wire', name: '電線（杜邦線／跳線）', en: 'Jumper Wire', polarity: '無極性',
+        role: '負責在麵包板與各電子零件之間傳導電流，內部為導電良好的銅芯，外層包覆彩色絕緣塑膠皮。',
+        tip: '實作好習慣：紅色接正電（+）、黑色接負電（−）、其他顏色接訊號或元件連接，除錯一目了然！',
+        svg: `<svg viewBox="0 0 180 76" class="w-full h-20">
+          <path d="M18 46 Q50 12 88 46" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+          <rect x="12" y="42" width="12" height="8" rx="1" fill="#1e293b"/>
+          <rect x="82" y="42" width="12" height="8" rx="1" fill="#1e293b"/>
+          <path d="M22 56 Q55 34 86 56" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+          <line x1="114" y1="38" x2="166" y2="38" stroke="#0f172a" stroke-width="3"/>
+          <circle cx="140" cy="38" r="3.5" fill="#0f172a"/>
+          <text x="140" y="70" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold">導線符號</text>
+        </svg>`
+      },
+      {
+        id: 'resistor', name: '電阻（固定電阻器）', en: 'Resistor', polarity: '無極性（可任意方向插）',
+        role: '限制電路中的電流大小（限流保護）或分配電壓（分壓），防止 LED 因電流過大而燒毀。表面彩色環代表電阻值（色碼）。',
+        tip: '常用色碼口訣：黑0棕1紅2橙3黃4綠5藍6紫7灰8白9（例如 紅紅棕 = 22×10 = 220Ω；橙橙棕 = 330Ω）。',
+        svg: `<svg viewBox="0 0 180 76" class="w-full h-20">
+          <line x1="14" y1="38" x2="94" y2="38" stroke="#64748b" stroke-width="3"/>
+          <rect x="30" y="26" width="48" height="24" rx="7" fill="#fde68a" stroke="#b45309" stroke-width="1.8"/>
+          <rect x="38" y="26" width="5" height="24" fill="#f97316"/>
+          <rect x="47" y="26" width="5" height="24" fill="#f97316"/>
+          <rect x="56" y="26" width="5" height="24" fill="#92400e"/>
+          <rect x="68" y="26" width="4" height="24" fill="#eab308"/>
+          <path d="M110 38 L120 38 L124 28 L131 48 L138 28 L145 48 L152 28 L156 38 L166 38" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/>
+          <text x="138" y="70" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold">電阻符號</text>
+        </svg>`
+      },
+      {
+        id: 'led', name: 'LED（發光二極體）', en: 'Light Emitting Diode', polarity: '有極性！（長腳正、短腳負）',
+        role: '將電能直接轉換為光能的半導體元件，具「單向導電性」：只有電流從正極（長腳）流向負極（短腳）時才會發亮！',
+        tip: '辨認負極三招：腳較短、外殼邊緣有平切面、透視內部金屬片較大的一端。使用時必須串聯限流電阻！',
+        svg: `<svg viewBox="0 0 180 76" class="w-full h-20">
+          <line x1="42" y1="42" x2="42" y2="66" stroke="#64748b" stroke-width="2.5"/>
+          <line x1="56" y1="42" x2="56" y2="58" stroke="#64748b" stroke-width="2.5"/>
+          <path d="M36 42 L36 22 A13 13 0 0 1 62 22 L62 42 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.8"/>
+          <text x="34" y="68" font-size="10" fill="#dc2626" font-weight="bold">+</text>
+          <text x="61" y="62" font-size="10" fill="#475569" font-weight="bold">−</text>
+          <line x1="108" y1="38" x2="166" y2="38" stroke="#0f172a" stroke-width="2.5"/>
+          <polygon points="126,26 126,50 146,38" fill="#ef4444" stroke="#0f172a" stroke-width="2"/>
+          <line x1="146" y1="26" x2="146" y2="50" stroke="#0f172a" stroke-width="2.5"/>
+          <path d="M138 20 L148 12 M146 24 L156 16" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+          <text x="138" y="70" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold">LED符號</text>
+        </svg>`
+      },
+      {
+        id: 'switch', name: '開關（按鍵／撥動開關）', en: 'Switch / Push Button', polarity: '無極性',
+        role: '控制電路的接通（通路 ON）與切斷（斷路 OFF）。常見有輕觸按鈕開關（按住導通、放開斷開）與撥動開關。',
+        tip: '四腳輕觸開關插在麵包板時，建議「跨過中央凹槽」插接，比較不容易搞混原本就相通的兩支接腳！',
+        svg: `<svg viewBox="0 0 180 76" class="w-full h-20">
+          <rect x="28" y="28" width="38" height="28" rx="4" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="47" cy="42" r="9" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+          <line x1="34" y1="56" x2="34" y2="66" stroke="#64748b" stroke-width="2.5"/>
+          <line x1="60" y1="56" x2="60" y2="66" stroke="#64748b" stroke-width="2.5"/>
+          <line x1="108" y1="42" x2="126" y2="42" stroke="#0f172a" stroke-width="2.5"/>
+          <circle cx="126" cy="42" r="3" fill="#0f172a"/>
+          <line x1="126" y1="42" x2="148" y2="26" stroke="#2563eb" stroke-width="2.5"/>
+          <circle cx="150" cy="42" r="3" fill="#0f172a"/>
+          <line x1="150" y1="42" x2="168" y2="42" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="138" y="70" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold">開關符號</text>
+        </svg>`
+      },
+      {
+        id: 'capacitor', name: '電容（電解／陶瓷電容）', en: 'Capacitor', polarity: '電解電容有極性（長正短負）',
+        role: '像一個「微型快速蓄電池」，負責儲存電荷與釋放電荷，常用於穩定電源電壓、濾波，或讓 LED 斷電後慢慢漸暗熄滅（延時）。',
+        tip: '圓柱狀電解電容「有明顯白色條紋標示 − 號」的一側為負極（短腳），接反可能發熱甚至爆裂！單位常見 µF（微法拉）。',
+        svg: `<svg viewBox="0 0 180 76" class="w-full h-20">
+          <line x1="42" y1="44" x2="42" y2="66" stroke="#64748b" stroke-width="2.5"/>
+          <line x1="56" y1="44" x2="56" y2="58" stroke="#64748b" stroke-width="2.5"/>
+          <rect x="34" y="14" width="30" height="32" rx="4" fill="#1e3a8a" stroke="#0f172a" stroke-width="1.8"/>
+          <rect x="54" y="14" width="10" height="32" rx="2" fill="#cbd5e1"/>
+          <text x="59" y="34" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="bold">−</text>
+          <line x1="108" y1="38" x2="132" y2="38" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="132" y1="22" x2="132" y2="54" stroke="#0f172a" stroke-width="3"/>
+          <line x1="142" y1="22" x2="142" y2="54" stroke="#0f172a" stroke-width="3"/>
+          <line x1="142" y1="38" x2="166" y2="38" stroke="#0f172a" stroke-width="2.5"/>
+          <text x="138" y="70" text-anchor="middle" font-size="10" fill="#64748b" font-weight="bold">電容符號</text>
+        </svg>`
+      }
+    ];
+
+    // ==================== DATA: 30-QUESTION BANK (Random 10 per round) ====================
+    const QUESTION_BANK = [
+      // Parts (1-8)
+      { id: 1, topic: '電子零件', q: '辨認發光二極體（LED）正負極的方式，下列哪一項是「正確」的？', options: ['A. 腳較長的一端為正極（+），較短的一端為負極（−）', 'B. 腳較短的一端為正極（+），較長的一端為負極（−）', 'C. LED 沒有極性，怎麼插都會亮', 'D. 兩隻腳長度完全一樣'], ans: 0, explain: 'LED 具有單向導電性，長腳為正極（陽極），短腳（且外殼邊緣通常有平切面）為負極（陰極）。' },
+      { id: 2, topic: '電子零件', q: '在基本 LED 電路中，為什麼必須「串聯一顆電阻」？', options: ['A. 讓電池的電壓變得更高', 'B. 限制流經 LED 的電流大小，避免電流過大燒毀 LED', 'C. 讓 LED 可以雙向導電', 'D. 代替開關來切斷電源'], ans: 1, explain: '電阻在 LED 電路中扮演「限流保護」角色，防止過大電流燒毀 LED。' },
+      { id: 3, topic: '電子零件', q: '下列哪一種常用電子零件「沒有正負極性」，插在麵包板上時方向可以互換？', options: ['A. 紅光 LED', 'B. 圓柱狀電解電容', 'C. 碳膜固定電阻器', 'D. 9V 電池'], ans: 2, explain: '固定電阻器沒有正負極性之分，反過來插功能完全相同；LED、電解電容、電池皆有極性。' },
+      { id: 4, topic: '電子零件', q: '圓柱狀「電解電容」外殼上畫有一條明顯的淺色條紋並標示「−」號，這代表什麼意思？', options: ['A. 該側的接腳為正極', 'B. 該側的接腳為負極，接反可能會發熱或損壞', 'C. 代表這顆電容已經沒電了', 'D. 代表電阻值減少'], ans: 1, explain: '電解電容有明確極性，外殼白色／淺色條紋標示「−」的一側對應短腳為負極。' },
+      { id: 5, topic: '電子零件', q: '在電路中將電池的正極與負極「未經過任何負載（如電阻、LED）」直接用電線連在一起，稱為什麼現象？', options: ['A. 通路', 'B. 斷路', 'C. 短路（非常危險，易發燙燒毀）', 'D. 並聯'], ans: 2, explain: '正負極直接相連會形成「短路」，因為電阻趨近於零，瞬間會產生極大電流導致導線與電池發燙危險。' },
+      { id: 6, topic: '電子零件', q: '如果希望電路在關閉開關後，LED 不會立刻熄滅，而是能「慢慢漸暗」維持一兩秒，應該在 LED 兩端並聯哪一種零件？', options: ['A. 大容量電解電容（如 1000µF）', 'B. 另一條導線', 'C. 另一個開關', 'D. 陶瓷絕緣體'], ans: 0, explain: '電容可儲存電荷，當電源開關斷開時，電容會緩慢釋放所儲存的電能給 LED，形成漸暗延時熄滅效果。' },
+      { id: 7, topic: '電子零件', q: '有一顆四環色碼電阻，前三環顏色依序為「橙、橙、棕」（橙=3、棕=1），其電阻值為多少？', options: ['A. 33 Ω', 'B. 330 Ω', 'C. 3300 Ω', 'D. 220 Ω'], ans: 1, explain: '前兩環為有效數字 33，第三環棕代表乘以 10¹，故為 33 × 10 = 330 Ω。' },
+      { id: 8, topic: '電子零件', q: '在麵包板上整理接線時，為了方便檢查與避免接錯極性，通常習慣用什麼顏色的杜邦線代表電源正極（+）與負極（−）？', options: ['A. 紅色接正極、黑色接負極', 'B. 黑色接正極、紅色接負極', 'C. 全部都用同一種顏色最整齊', 'D. 綠色接正極、黃色接負極'], ans: 0, explain: '國際與教學通用習慣為紅正（+）、黑負（−），能大幅減少極性接反的失誤。' },
+
+      // Ohm's Law (9-14)
+      { id: 9, topic: '歐姆定律', q: '若把電路比喻成「水管系統」，下列哪一項對應關係最正確？', options: ['A. 電壓＝水位差（水壓）、電流＝水流量、電阻＝水管阻礙', 'B. 電壓＝水流量、電流＝水管阻礙、電阻＝水位差', 'C. 電壓＝水管長度、電流＝水壓、電阻＝水量', 'D. 三者彼此毫無關聯'], ans: 0, explain: '水位高度差（電壓 V）推動水流（電流 I），而水管粗細阻礙（電阻 R）限制水流大小。' },
+      { id: 10, topic: '歐姆定律', q: '依據歐姆定律 V = I × R，當一個 6V 的電壓加在 300 Ω 的純電阻兩端時，流過該電阻的電流為多少？', options: ['A. 0.02 A（20 mA）', 'B. 0.2 A（200 mA）', 'C. 2 A', 'D. 50 mA'], ans: 0, explain: 'I = V ÷ R = 6 ÷ 300 = 0.02 A = 20 mA。' },
+      { id: 11, topic: '歐姆定律', q: '在電壓保持不變的情況下，若將電路中的限流電阻從 330 Ω 換成較大的 1000 Ω，電流與 LED 亮度會有什麼變化？', options: ['A. 電流變大、LED 變亮', 'B. 電流變小、LED 變暗', 'C. 電流與亮度完全不變', 'D. LED 會立刻燒毀'], ans: 1, explain: '電壓固定時，電流與電阻成反比；電阻變大，電流變小，LED 亮度隨之降低。' },
+      { id: 12, topic: '歐姆定律', q: '關於電學單位的換算，下列何者「正確」？', options: ['A. 1 A = 100 mA', 'B. 1 A = 1000 mA', 'C. 1 kΩ = 100 Ω', 'D. 1 V = 10 mV'], ans: 1, explain: 'm（毫）代表千分之一，故 1 A = 1000 mA；k（千）代表一千倍，故 1 kΩ = 1000 Ω。' },
+      { id: 13, topic: '歐姆定律', q: '一顆紅光 LED 的導通電壓約為 2V，接在 6V 電池上並串聯一顆 400 Ω 電阻，則電阻兩端分得的電壓與迴路電流分別為？', options: ['A. 電阻 4V，電流 10 mA', 'B. 電阻 6V，電流 15 mA', 'C. 電阻 2V，電流 5 mA', 'D. 電阻 4V，電流 40 mA'], ans: 0, explain: '電阻兩端電壓 V_R = 6V − 2V = 4V；迴路電流 I = 4V ÷ 400Ω = 0.01A = 10 mA。' },
+      { id: 14, topic: '歐姆定律', q: '若測得某電阻兩端電壓為 4.5V，流過的電流為 15 mA（0.015 A），此電阻的阻值應為多少？', options: ['A. 30 Ω', 'B. 300 Ω', 'C. 67.5 Ω', 'D. 3000 Ω'], ans: 1, explain: 'R = V ÷ I = 4.5 ÷ 0.015 = 300 Ω。' },
+
+      // Series & Parallel (15-20)
+      { id: 15, topic: '串聯與並聯', q: '將兩顆相同的 LED 燈泡「串聯」接在電池上，若不小心把其中一顆 LED 拔起來（形成斷路），另一顆 LED 會怎樣？', options: ['A. 變得更亮', 'B. 亮度不變繼續亮', 'C. 跟著一起熄滅', 'D. 開始閃爍'], ans: 2, explain: '串聯電路只有單一電流路徑，只要任何一處斷路，整條電路都沒有電流，全部熄滅。' },
+      { id: 16, topic: '串聯與並聯', q: '將兩條 LED 支路「並聯」接在 6V 電池上，若拔除支路 1 的 LED，支路 2 的 LED 會如何？', options: ['A. 跟著一起熄滅', 'B. 不受影響，依然正常發亮', 'C. 立刻燒毀', 'D. 亮度減半'], ans: 1, explain: '並聯電路各支路彼此獨立且直接接在電源兩端，支路 1 斷路不影響支路 2 正常運作。' },
+      { id: 17, topic: '串聯與並聯', q: '在「並聯電路」中，關於各支路的電壓與電流特性，下列何者正確？', options: ['A. 各支路電壓相等，總電流等於各支路電流之和', 'B. 各支路電流一定相等，總電壓等於各支路電壓之和', 'C. 並聯越多支路，總電流越小', 'D. 各支路無法獨立控制開關'], ans: 0, explain: '並聯特性為「電壓相等（V總 = V1 = V2）、電流分流（I總 = I1 + I2）」。' },
+      { id: 18, topic: '串聯與並聯', q: '家裡客廳的電燈、電風扇與電視機插座，彼此之間是採用哪一種連接方式？', options: ['A. 全部串聯', 'B. 並聯連接，因此關掉電燈時電視仍可正常觀看', 'C. 全部短路', 'D. 隨機連接'], ans: 1, explain: '家庭配電皆採並聯，讓每個電器都能獲得相同的 110V 電壓且互不影響開關。' },
+      { id: 19, topic: '串聯與並聯', q: '在「串聯電路」中，若測得流過電阻的電流是 12 mA，那麼流過與它串聯的 LED 的電流是多少？', options: ['A. 6 mA', 'B. 12 mA（串聯電路處處電流相等）', 'C. 24 mA', 'D. 0 mA'], ans: 1, explain: '串聯電路只有一條通道，流經每個串聯元件的電流大小完全相同。' },
+      { id: 20, topic: '串聯與並聯', q: '兩顆 1.5V 的乾電池若「正負相接串聯」起來，總電壓會變成多少？', options: ['A. 1.5 V', 'B. 3.0 V', 'C. 0 V', 'D. 4.5 V'], ans: 1, explain: '電池串聯時總電壓相加：1.5V + 1.5V = 3.0V。' },
+
+      // Breadboard Structure (21-25)
+      { id: 21, topic: '麵包板結構', q: '免焊麵包板最上方與最下方標示有「+（紅）」與「−（藍）」的電源軌，其內部金屬銅片是如何導通的？', options: ['A. 左右整排「橫向導通」', 'B. 上下 5 孔「縱向導通」', 'C. 正極軌與負極軌彼此相通', 'D. 每個孔洞完全獨立不導通'], ans: 0, explain: '電源軌（+ / −）在同一橫排內部是左右橫向導通的，專門方便將正負電源分送給各處元件。' },
+      { id: 22, topic: '麵包板結構', q: '在麵包板中央的元件插接區，同一編號（例如第 10 欄）的 a、b、c、d、e 五個孔洞之間是什麼關係？', options: ['A. 彼此完全不導通', 'B. 內部縱向導通（相連在一起）', 'C. 和第 11 欄的 a～e 相連', 'D. 和同一欄的 f～j 相連'], ans: 1, explain: '中央元件區每一欄的 a-b-c-d-e 內部縱向相通，f-g-h-i-j 各自相通，且跨過中央凹槽與左右相鄰欄皆不相通。' },
+      { id: 23, topic: '麵包板結構', q: '小華把一顆 LED 的長腳插在「第 8 欄 a 孔」，短腳插在「第 8 欄 d 孔」，請問會發生什麼事？', options: ['A. LED 會正常發亮', 'B. 因為 8a 與 8d 在內部本來就導通，LED 兩腳被「短路」不會亮！', 'C. LED 亮度會加倍', 'D. 可以省下一條電線'], ans: 1, explain: '同一欄的 a～e 內部已導通，將同一個元件的兩隻腳插在同一縱排 5 孔內，會使該元件兩端短路失效！' },
+      { id: 24, topic: '麵包板結構', q: '麵包板正中央那條長長的「凹槽（隔離溝）」有什麼重要功能？', options: ['A. 單純裝飾美觀', 'B. 將上下兩側（a～e 與 f～j）的導通完全隔開，並方便跨插 IC 晶片或按鍵開關', 'C. 讓所有孔洞全部連通在一起', 'D. 用來放乾電池'], ans: 1, explain: '中央凹槽隔開 e 與 f 兩側，讓雙排腳 IC 或四腳按鍵開關可以安全跨接而不短路。' },
+      { id: 25, topic: '麵包板結構', q: '在麵包板上，以下哪一組孔洞在內部是「沒有導通」的？', options: ['A. 第 5 欄的 a 孔與 e 孔', 'B. 第 5 欄的 f 孔與 j 孔', 'C. 第 5 欄的 e 孔與 f 孔（隔著中央凹槽）', 'D. 上方紅色電源軌的第 2 孔與第 10 孔'], ans: 2, explain: '第 5 欄的 e 孔與 f 孔隔著中央隔離凹槽，內部完全斷開不相通。' },
+
+      // Multimeter & Lab Practice (26-30)
+      { id: 26, topic: '三用電表實測', q: '使用數位三用電表量測電阻或 LED 兩端的「直流電壓（DCV）」時，紅、黑探棒應如何接在電路中？', options: ['A. 與待測元件「並聯」接觸兩端', 'B. 切斷電路並將電表「串聯」進去', 'C. 必須先拔掉電池再測電壓', 'D. 只用紅色探棒碰觸一點即可'], ans: 0, explain: '量測電壓時電路須通電，並將三用電表探棒「並聯」跨接於待測元件兩端。' },
+      { id: 27, topic: '三用電表實測', q: '使用三用電表量測「電阻值（Ω 檔）」時，最重要的安全與正確原則為何？', options: ['A. 必須在電路通電且 LED 發亮時量測', 'B. 必須先「關閉電源（斷電）」並最好取下元件再量測，以免讀值錯誤或損壞電表', 'C. 把檔位轉到 DCA 電流檔來測電阻', 'D. 用手指同時緊捏電阻兩端金屬腳'], ans: 1, explain: '歐姆檔會由電表內部輸出微弱測試電壓，若外部電路仍通電會干擾讀值甚至燒毀電表！' },
+      { id: 28, topic: '三用電表實測', q: '使用三用電表的「直流電流檔（DCA / mA）」量測迴路電流時，正確的接法是？', options: ['A. 直接並聯在電池正負極兩端', 'B. 將電路打開一個缺口，把三用電表「串聯」進電流路徑中', 'C. 並聯在 LED 兩端', 'D. 關閉電源後再測電流'], ans: 1, explain: '測電流必須「串聯」在迴路中！若把電流檔直接並聯在電池兩端，會因電表內阻極小造成短路燒毀保險絲。' },
+      { id: 29, topic: '三用電表實測', q: '小美用三用電表直流電壓檔量測電池兩端，螢幕卻顯示「-6.00 V」（出現負號），這代表什麼意思？', options: ['A. 電池壞掉了', 'B. 紅探棒與黑探棒的正負極性接反了（紅接到負、黑接到正）', 'C. 電表沒電了', 'D. 電路發生短路'], ans: 1, explain: '數位三用電表測直流電壓出現負號，表示紅（+）黑（−）探棒對調反接了，數值大小本身仍是正確的。' },
+      { id: 30, topic: '三用電表實測', q: '在麵包板實作基本 LED 電路時，開關已閉合且電池有電，但 LED 卻完全不亮；以下哪一項是最可能的原因？', options: ['A. LED 正負極（長短腳）插反了，或兩腳誤插在同一縱排 5 孔內', 'B. 杜邦線用了綠色而不是紅色', 'C. 麵包板放在木頭桌面上', 'D. 電阻插反方向了'], ans: 0, explain: 'LED 具單向導電性，極性反接不會亮；或者兩腳誤插同一縱排造成短路也是國中生最常見的接線失誤。' }
+    ];
+
+    // ==================== GLOBAL STATE ====================
+    const state = {
+      activeTab: 'parts',
+      visitedTabs: new Set(['parts']),
+      // Tab 2 Ohm
+      ohmV: 6.0,
+      ohmR: 330,
+      // Tab 3 Series/Parallel
+      seriesBroken: false,
+      parallelBroken: false,
+      // Tab 4 Breadboard Explain
+      bbXray: false,
+      bbSelectedGroup: null, // { type: 'rail-top-pos'|..., col, row }
+      // Tab 5 Lab + DMM
+      labType: 'basic', // 'basic' | 'series' | 'parallel' | 'capacitor'
+      labPower: false,
+      labVolt: 6,
+      labRes: 330,
+      labFault: false, // basic/cap: LED reversed; series/parallel: LED1 open-circuit
+      capVoltage: 0,
+      capTimer: null,
+      dmmMode: 'OFF', // 'OFF' | 'DCV' | 'DCA' | 'OHM'
+      dmmProbe: null, // probe id
+      // Tab 6 Quiz Bank
+      quizRound: 1,
+      seenQuestionIds: new Set(),
+      currentQuestions: [],
+      quizAnswers: {},
+      quizSubmitted: false
+    };
+
+    // ==================== HELPERS ====================
+    let toastTimer = null;
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-bold text-white border ${
+        isErr ? 'bg-rose-700 border-rose-500' : 'bg-slate-900 border-slate-700'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function updateProgress() {
+      const tabScore = (state.visitedTabs.size / 6) * 60;
+      const quizScore = Math.min(40, (state.seenQuestionIds.size / 10) * 40);
+      const pct = Math.min(100, Math.round(tabScore + quizScore));
+      document.getElementById('overallProgressBar').style.width = `${pct}%`;
+      document.getElementById('overallProgressText').textContent = `${pct}%`;
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      state.visitedTabs.add(tabName);
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('tab-btn-active');
+          btn.classList.remove('bg-slate-100', 'text-slate-700');
+        } else {
+          btn.classList.remove('tab-btn-active');
+          btn.classList.add('bg-slate-100', 'text-slate-700');
+        }
+      });
+      updateProgress();
+    }
+
+    // ==================== TAB 1: RENDER PARTS ====================
+    function renderPartsTab() {
+      const grid = document.getElementById('partsGrid');
+      grid.innerHTML = '';
+      ELECTRONIC_PARTS.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-blue-400 transition flex flex-col justify-between space-y-2.5';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-black text-slate-900">${p.name}</h3>
+                <div class="text-[11px] text-slate-500 font-medium">${p.en}</div>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${p.polarity.includes('有') ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600'} shrink-0">${p.polarity}</span>
+            </div>
+            <div class="my-2 bg-slate-50 rounded-xl border border-slate-100 p-2">${p.svg}</div>
+            <p class="text-xs text-slate-700 leading-relaxed">${p.role}</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
+            <strong>💡 實作小叮嚀：</strong>${p.tip}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // ==================== TAB 2: OHM'S LAW ====================
+    function updateOhmSim() {
+      const V = state.ohmV;
+      const R = state.ohmR;
+      const Vled = 2.0;
+      const conducted = V > Vled;
+      const VR = conducted ? (V - Vled) : 0;
+      const I_mA = conducted ? (VR / R) * 1000 : 0;
+
+      document.getElementById('ohmVVal').textContent = `${V.toFixed(1)} V`;
+      document.getElementById('ohmRVal').textContent = `${R} Ω`;
+      document.getElementById('ohmSvgV').textContent = `${V.toFixed(1)}V`;
+      document.getElementById('ohmSvgR').textContent = `R = ${R} Ω`;
+      document.getElementById('ohmSvgI').textContent = `I = ${I_mA.toFixed(1)} mA`;
+
+      const loop = document.getElementById('ohmFlowLoop');
+      const glow = document.getElementById('ohmLedGlow');
+      const bulb = document.getElementById('ohmLedBulb');
+      const warnTxt = document.getElementById('ohmLedWarning');
+      const badge = document.getElementById('ohmStatusBadge');
+
+      if (!conducted) {
+        loop.style.display = 'none';
+        glow.setAttribute('opacity', '0');
+        bulb.setAttribute('fill', '#7f1d1d');
+        warnTxt.textContent = '電壓不足(<2V)';
+        badge.textContent = '未導通（電壓低於 2V）';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700';
+      } else if (I_mA > 25) {
+        loop.style.display = 'block';
+        loop.style.setProperty('--flow-speed', '0.22s');
+        loop.setAttribute('stroke', '#f87171');
+        glow.setAttribute('opacity', '0.85');
+        bulb.setAttribute('fill', '#fef08a');
+        warnTxt.textContent = '⚠ 過流燒毀危險!';
+        badge.textContent = `⚠ 電流過大 (${I_mA.toFixed(1)} mA > 25mA) LED 可能燒毀！`;
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+      } else {
+        loop.style.display = 'block';
+        const speed = Math.max(0.28, Math.min(1.8, 12 / Math.max(1, I_mA)));
+        loop.style.setProperty('--flow-speed', `${speed.toFixed(2)}s`);
+        loop.setAttribute('stroke', '#38bdf8');
+        const op = Math.min(0.75, Math.max(0.12, I_mA / 22));
+        glow.setAttribute('opacity', op.toFixed(2));
+        bulb.setAttribute('fill', '#ef4444');
+        warnTxt.textContent = I_mA < 5 ? '微弱發亮' : '安全發亮 ✓';
+        badge.textContent = `LED 正常安全發亮 (${I_mA.toFixed(1)} mA)`;
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+      }
+
+      document.getElementById('ohmCalcDetail').textContent = conducted
+        ? `I = (${V.toFixed(1)}V − 2.0V) ÷ ${R}Ω = ${(VR / R).toFixed(4)} A = ${I_mA.toFixed(1)} mA`
+        : `電源 ${V.toFixed(1)}V < LED 導通電壓 2.0V → 電流 I = 0.0 mA`;
+    }
+
+    // ==================== TAB 3: SERIES & PARALLEL ====================
+    function updateSeriesParallelUI() {
+      // Series
+      const sBrk = state.seriesBroken;
+      document.getElementById('toggleSeriesBreakBtn').textContent = sBrk ? '🔌 裝回 LED 1（恢復通路）' : '🔌 模擬拔除 LED 1';
+      document.getElementById('seriesFlow').style.display = sBrk ? 'none' : 'block';
+      document.getElementById('seriesLed1Group').style.opacity = sBrk ? '0.2' : '1';
+      document.getElementById('seriesLed1Glow').setAttribute('opacity', sBrk ? '0' : '0.35');
+      document.getElementById('seriesLed2Glow').setAttribute('opacity', sBrk ? '0' : '0.35');
+      document.getElementById('seriesLed2Bulb').setAttribute('fill', sBrk ? '#475569' : '#f59e0b');
+      document.getElementById('seriesReadout').textContent = sBrk
+        ? '❌ LED 1 斷路 → 電流歸零 (0 mA)，LED 2 也跟著熄滅！'
+        : '✓ 串聯通路：V1=2V, V2=2V, 電阻2V｜I = 10 mA（處處相等）';
+
+      // Parallel
+      const pBrk = state.parallelBroken;
+      document.getElementById('toggleParallelBreakBtn').textContent = pBrk ? '🔌 裝回 LED 1（恢復雙支路）' : '🔌 模擬拔除 LED 1';
+      document.getElementById('parallelFlow1').style.display = pBrk ? 'none' : 'block';
+      document.getElementById('parallelLed1Group').style.opacity = pBrk ? '0.2' : '1';
+      document.getElementById('parallelLed1Glow').setAttribute('opacity', pBrk ? '0' : '0.4');
+      document.getElementById('parallelLed2Glow').setAttribute('opacity', '0.4');
+      document.getElementById('parallelLed2Bulb').setAttribute('fill', '#10b981');
+      document.getElementById('parallelReadout').textContent = pBrk
+        ? '✓ 支路 1 斷路 (I1=0) → 支路 2 依然 6V 正常發亮 (I總=I2=12 mA)！'
+        : '✓ 各支路電壓皆 6V｜I總 = I1(12mA) + I2(12mA) = 24 mA';
+    }
+
+    // ==================== TAB 4: BREADBOARD X-RAY EXPLAINER ====================
+    function renderBreadboardExplainer() {
+      const svg = document.getElementById('bbExplainSvg');
+      const cols = 20;
+      const startX = 76;
+      const stepX = 33;
+      const sel = state.bbSelectedGroup;
+      const xray = state.bbXray;
+
+      let html = `
+        <rect x="14" y="10" width="732" height="260" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5" />
+        <!-- Top Rail Lines -->
+        <line x1="60" y1="24" x2="718" y2="24" stroke="#ef4444" stroke-width="2.5" />
+        <line x1="60" y1="62" x2="718" y2="62" stroke="#2563eb" stroke-width="2.5" />
+        <text x="38" y="39" font-size="14" font-weight="900" fill="#dc2626">+</text>
+        <text x="38" y="57" font-size="16" font-weight="900" fill="#2563eb">−</text>
+        <!-- Bottom Rail Lines -->
+        <line x1="60" y1="218" x2="718" y2="218" stroke="#ef4444" stroke-width="2.5" />
+        <line x1="60" y1="256" x2="718" y2="256" stroke="#2563eb" stroke-width="2.5" />
+        <text x="38" y="233" font-size="14" font-weight="900" fill="#dc2626">+</text>
+        <text x="38" y="251" font-size="16" font-weight="900" fill="#2563eb">−</text>
+        <!-- Center IC Trench -->
+        <rect x="52" y="133" width="676" height="14" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+        <text x="390" y="143" text-anchor="middle" font-size="9" font-weight="bold" fill="#475569">中央隔離凹槽（上下不導通，供 IC 與開關跨插）</text>
+      `;
+
+      // Draw Copper Bus Highlights (X-Ray or Selected)
+      const drawBar = (x, y, w, h, active) => {
+        if (!xray && !active) return '';
+        return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${active ? '#f59e0b' : '#fde68a'}" fill-opacity="${active ? '0.65' : '0.45'}" stroke="${active ? '#b45309' : '#d97706'}" stroke-width="${active ? '2' : '1'}" />`;
+      };
+
+      // Rail bars
+      html += drawBar(startX - 10, 27, (cols - 1) * stepX + 20, 14, sel && sel.type === 'rail-top-pos');
+      html += drawBar(startX - 10, 45, (cols - 1) * stepX + 20, 14, sel && sel.type === 'rail-top-neg');
+      html += drawBar(startX - 10, 221, (cols - 1) * stepX + 20, 14, sel && sel.type === 'rail-bot-pos');
+      html += drawBar(startX - 10, 239, (cols - 1) * stepX + 20, 14, sel && sel.type === 'rail-bot-neg');
+
+      // Vertical 5-hole strips
+      for (let c = 1; c <= cols; c++) {
+        const cx = startX + (c - 1) * stepX;
+        html += drawBar(cx - 7, 72, 14, 58, sel && sel.type === 'top-col' && sel.col === c);
+        html += drawBar(cx - 7, 150, 14, 58, sel && sel.type === 'bot-col' && sel.col === c);
+        // Column numbers
+        if (c === 1 || c % 5 === 0) {
+          html += `<text x="${cx}" y="70" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748b">${c}</text>`;
+        }
+      }
+
+      // Row Labels
+      ['a','b','c','d','e'].forEach((lbl, i) => {
+        html += `<text x="52" y="${81 + i * 11}" text-anchor="middle" font-size="9" font-weight="bold" fill="#475569">${lbl}</text>`;
+      });
+      ['f','g','h','i','j'].forEach((lbl, i) => {
+        html += `<text x="52" y="${159 + i * 11}" text-anchor="middle" font-size="9" font-weight="bold" fill="#475569">${lbl}</text>`;
+      });
+
+      // Draw clickable holes
+      for (let c = 1; c <= cols; c++) {
+        const cx = startX + (c - 1) * stepX;
+        // Rails
+        const rails = [
+          { y: 34, type: 'rail-top-pos' },
+          { y: 52, type: 'rail-top-neg' },
+          { y: 228, type: 'rail-bot-pos' },
+          { y: 246, type: 'rail-bot-neg' }
+        ];
+        rails.forEach(r => {
+          const isAct = sel && sel.type === r.type;
+          html += `<circle cx="${cx}" cy="${r.y}" r="3.6" fill="${isAct ? '#b45309' : '#334155'}" class="bb-hole" data-type="${r.type}" data-col="${c}" />`;
+        });
+        // Top a-e
+        for (let i = 0; i < 5; i++) {
+          const isAct = sel && sel.type === 'top-col' && sel.col === c;
+          html += `<circle cx="${cx}" cy="${78 + i * 11}" r="3.6" fill="${isAct ? '#b45309' : '#334155'}" class="bb-hole" data-type="top-col" data-col="${c}" />`;
+        }
+        // Bottom f-j
+        for (let i = 0; i < 5; i++) {
+          const isAct = sel && sel.type === 'bot-col' && sel.col === c;
+          html += `<circle cx="${cx}" cy="${156 + i * 11}" r="3.6" fill="${isAct ? '#b45309' : '#334155'}" class="bb-hole" data-type="bot-col" data-col="${c}" />`;
+        }
+      }
+
+      svg.innerHTML = html;
+      svg.querySelectorAll('.bb-hole').forEach(h => {
+        h.addEventListener('click', () => {
+          const type = h.dataset.type;
+          const col = Number(h.dataset.col);
+          state.bbSelectedGroup = { type, col };
+          const infoEl = document.getElementById('bbExplainInfo');
+          if (type.startsWith('rail')) {
+            const isPos = type.endsWith('pos');
+            infoEl.innerHTML = `⚡ <strong>${isPos ? '紅色正極電源軌 (+)' : '藍色負極電源軌 (−)'}：</strong>整條橫排的 20 個孔洞在內部<strong>左右橫向導通</strong>！適合將電源正/負極延伸到整個麵包板。`;
+          } else if (type === 'top-col') {
+            infoEl.innerHTML = `⚡ <strong>中央元件區・第 ${col} 欄上半部（a～e）：</strong>這 5 個孔洞內部<strong>上下縱向導通</strong>！注意它與下方的 f～j（隔著凹槽）以及左右第 ${col - 1}、${col + 1} 欄都<strong>不相通</strong>。`;
+          } else {
+            infoEl.innerHTML = `⚡ <strong>中央元件區・第 ${col} 欄下半部（f～j）：</strong>這 5 個孔洞內部<strong>上下縱向導通</strong>！把元件兩隻腳插在不同欄（或跨過凹槽）才不會短路喔。`;
+          }
+          renderBreadboardExplainer();
+        });
+      });
+    }
+
+    // ==================== TAB 5: BREADBOARD LAB + MULTIMETER ====================
+    // Exact Breadboard Grid Coordinate Helper (14 cols: c=1..14)
+    const BB = {
+      x: c => 152 + (c - 1) * 36,
+      y: {
+        'top+': 36, 'top-': 52,
+        a: 80, b: 96, c: 112, d: 128, e: 144,
+        f: 180, g: 196, h: 212, i: 228, j: 244,
+        'bot+': 272, 'bot-': 288
+      }
+    };
+
+    const LAB_CONFIGS = {
+      basic: {
+        title: '實驗 1：基本 LED 限流電路',
+        desc: '紅線 6V(+) → 開關(第2排進、第4排出) → 橘線(第4→6排) → 電阻(第6→9排) → 藍線(第9→11排) → 紅光LED(+第11排、−第13排) → 黑線回下方藍軌(−)。',
+        faultLabelOff: '🔄 測試 LED 反接',
+        faultLabelOn: '✅ 恢復 LED 正向',
+        probes: [
+          { id: 'v_bat', label: '電池正負極（紅軌+ / 藍軌−）', xy1: [BB.x(1), BB.y['top+']], xy2: [BB.x(1), BB.y['bot-']], where: '紅棒接上方紅軌(+)、黑棒接下方藍軌(−)' },
+          { id: 'v_res', label: '限流電阻兩端（第6排 / 第9排）', xy1: [BB.x(6), BB.y.d], xy2: [BB.x(9), BB.y.d], where: '紅棒接電阻左腳(第6排)、黑棒接電阻右腳(第9排)' },
+          { id: 'v_led', label: 'LED 兩端（第11排+ / 第13排−）', xy1: [BB.x(11), BB.y.d], xy2: [BB.x(13), BB.y.d], where: '紅棒接 LED 長腳陽極(第11排)、黑棒接短腳陰極(第13排)' },
+          { id: 'i_loop', label: '主迴路串聯電流點（第4→6排）', xy1: [BB.x(4), BB.y.b], xy2: [BB.x(6), BB.y.b], where: '拆開橘線，紅棒接開關輸出(第4排)、黑棒接電阻左腳(第6排)串聯量測' }
+        ]
+      },
+      series: {
+        title: '實驗 2：雙 LED 串聯電路（紅光 + 黃光）',
+        desc: '兩顆紅/黃光 LED 順向壓降各約 2.0V（合計約 4.0V，故電源須大於 4V 才亮；若改用藍/白光約 3V×2=6V 則需更高電壓）。LED1(第7→9排)經藍線接 LED2(第11→13排)串聯。',
+        faultLabelOff: '🔌 拔除 LED 1（斷路）',
+        faultLabelOn: '✅ 裝回 LED 1',
+        probes: [
+          { id: 'v_bat', label: '電池總電壓（紅軌+ / 藍軌−）', xy1: [BB.x(1), BB.y['top+']], xy2: [BB.x(1), BB.y['bot-']], where: '紅棒接上方紅軌(+)、黑棒接下方藍軌(−)' },
+          { id: 'v_res', label: '限流電阻兩端（第4排 / 第7排）', xy1: [BB.x(4), BB.y.e], xy2: [BB.x(7), BB.y.e], where: '紅棒接電阻左腳(第4排)、黑棒接電阻右腳(第7排)' },
+          { id: 'v_led1', label: 'LED 1 兩端（第7排+ / 第9排−）', xy1: [BB.x(7), BB.y.a], xy2: [BB.x(9), BB.y.a], where: '紅棒接 LED1 陽極(第7排)、黑棒接 LED1 陰極(第9排)' },
+          { id: 'v_led2', label: 'LED 2 兩端（第11排+ / 第13排−）', xy1: [BB.x(11), BB.y.a], xy2: [BB.x(13), BB.y.a], where: '紅棒接 LED2 陽極(第11排)、黑棒接 LED2 陰極(第13排)' },
+          { id: 'i_loop', label: '串聯主迴路電流（第9→11排）', xy1: [BB.x(9), BB.y.d], xy2: [BB.x(11), BB.y.d], where: '串接於 LED1 陰極(第9排)與 LED2 陽極(第11排)之間' }
+        ]
+      },
+      parallel: {
+        title: '實驗 3：雙 LED 並聯電路（獨立雙支路）',
+        desc: '開關輸出(第4排)連至共用節點第6排，分接上方支路1(紅光)與跨溝槽下方支路2(綠光)，兩條支路各自獨立連回下方藍色負極軌(−)；拔除支路1時支路2照常發亮！',
+        faultLabelOff: '🔌 拔除支路 1 LED',
+        faultLabelOn: '✅ 裝回支路 1 LED',
+        probes: [
+          { id: 'v_bat', label: '電源與各支路總電壓（紅+ / 藍−）', xy1: [BB.x(1), BB.y['top+']], xy2: [BB.x(1), BB.y['bot-']], where: '紅棒接上方紅軌(+)、黑棒接下方藍軌(−)' },
+          { id: 'v_led1', label: '支路 1 LED 兩端（第11排+ / 13排−）', xy1: [BB.x(11), BB.y.a], xy2: [BB.x(13), BB.y.a], where: '紅棒接支路1 LED陽極(11a)、黑棒接陰極(13a)' },
+          { id: 'v_led2', label: '支路 2 LED 兩端（第11排+ / 13排−）', xy1: [BB.x(11), BB.y.j], xy2: [BB.x(13), BB.y.j], where: '紅棒接支路2 LED陽極(11j)、黑棒接陰極(13j)' },
+          { id: 'i_total', label: '主幹線總電流 (I1 + I2)', xy1: [BB.x(4), BB.y.b], xy2: [BB.x(6), BB.y.b], where: '串接於開關輸出(第4排)至分流點(第6排)，量測總電流 I1+I2' },
+          { id: 'i_b1', label: '支路 1 分支電流 (I1)', xy1: [BB.x(9), BB.y.b], xy2: [BB.x(11), BB.y.b], where: '串接於 R1 右腳(9b)與支路1 LED陽極(11b)之間' },
+          { id: 'i_b2', label: '支路 2 分支電流 (I2)', xy1: [BB.x(9), BB.y.g], xy2: [BB.x(11), BB.y.g], where: '串接於 R2 右腳(9g)與支路2 LED陽極(11g)之間' }
+        ]
+      },
+      capacitor: {
+        title: '實驗 4：電解電容充放電（LED 延時漸暗）',
+        desc: '1000µF 電解電容跨過中央溝槽並聯（上方深藍 + 腳接第6排正電，下方白色 − 色帶腳接第6排下區回藍色負極軌）。閉合充電、斷電後電容放電讓 LED 漸暗！',
+        faultLabelOff: '🔄 測試 LED 反接',
+        faultLabelOn: '✅ 恢復 LED 正向',
+        probes: [
+          { id: 'v_bat', label: '電池正負極兩端（紅+ / 藍−）', xy1: [BB.x(1), BB.y['top+']], xy2: [BB.x(1), BB.y['bot-']], where: '紅棒接上方紅軌(+)、黑棒接下方藍軌(−)' },
+          { id: 'v_cap', label: '電解電容兩端（第6排上+ / 下−）', xy1: [BB.x(6), BB.y.a], xy2: [BB.x(6), BB.y.i], where: '紅棒接電容上方正極(6a)、黑棒接下方白色−條紋負極(6i)' },
+          { id: 'v_res', label: '限流電阻兩端（第6排 / 第9排）', xy1: [BB.x(6), BB.y.e], xy2: [BB.x(9), BB.y.e], where: '紅棒接電阻左腳(6e)、黑棒接電阻右腳(9e)' },
+          { id: 'v_led', label: 'LED 兩端（第11排+ / 第13排−）', xy1: [BB.x(11), BB.y.d], xy2: [BB.x(13), BB.y.d], where: '紅棒接 LED 陽極(11d)、黑棒接 LED 陰極(13d)' },
+          { id: 'i_loop', label: 'LED 工作／放電電流（第9→11排）', xy1: [BB.x(9), BB.y.b], xy2: [BB.x(11), BB.y.b], where: '串接於電阻右腳(9b)與 LED 陽極(11b)之間' }
+        ]
+      }
+    };
+
+    function computeLabPhysics() {
+      const V = Number(state.labVolt);
+      const R = Number(state.labRes);
+      const Vled = 2.0;
+      const on = state.labPower;
+      const fault = state.labFault;
+
+      if (state.labType === 'basic') {
+        const active = on && !fault && V > Vled;
+        const vr = active ? (V - Vled) : 0;
+        const i_mA = active ? (vr / R) * 1000 : 0;
+        return {
+          led1Lit: active, led2Lit: false, overload: i_mA > 25,
+          iTotal: i_mA, iB1: i_mA, iB2: 0,
+          vBat: V, vRes: vr, vLed1: active ? Vled : (on && fault ? V : 0), vLed2: 0,
+          statusText: !on ? '開關關閉（斷路）' : fault ? '⚠ LED 極性反接（不亮）' : (i_mA > 25 ? `⚠ 電流過大 ${i_mA.toFixed(1)}mA！` : `✓ 通路正常發亮 (${i_mA.toFixed(1)} mA)`)
+        };
+      }
+      if (state.labType === 'series') {
+        const active = on && !fault && V > (Vled * 2);
+        const vr = active ? (V - Vled * 2) : 0;
+        const i_mA = active ? (vr / R) * 1000 : 0;
+        return {
+          led1Lit: active, led2Lit: active, overload: i_mA > 25,
+          iTotal: i_mA, iB1: i_mA, iB2: i_mA,
+          vBat: V, vRes: vr, vLed1: active ? Vled : (on && fault ? V : 0), vLed2: active ? Vled : 0,
+          statusText: !on ? '開關關閉（斷路）' : fault ? '❌ LED 1 拔除斷路 → 兩顆皆熄滅' : (V <= 4 ? '⚠ 3V 低於兩顆串聯導通電壓(4V)，無法發亮' : `✓ 串聯正常發亮 (${i_mA.toFixed(1)} mA)`)
+        };
+      }
+      if (state.labType === 'parallel') {
+        const b1Active = on && !fault && V > Vled;
+        const b2Active = on && V > Vled;
+        const i1 = b1Active ? ((V - Vled) / R) * 1000 : 0;
+        const i2 = b2Active ? ((V - Vled) / R) * 1000 : 0;
+        return {
+          led1Lit: b1Active, led2Lit: b2Active, overload: Math.max(i1, i2) > 25,
+          iTotal: i1 + i2, iB1: i1, iB2: i2,
+          vBat: V, vRes: b2Active ? (V - Vled) : 0, vLed1: b1Active ? Vled : 0, vLed2: b2Active ? Vled : 0,
+          statusText: !on ? '開關關閉（斷路）' : fault ? `✓ 支路1斷路(I1=0)，支路2正常發亮(I總=I2=${i2.toFixed(1)}mA)` : `✓ 並聯雙支路發亮 (I1=${i1.toFixed(1)}, I2=${i2.toFixed(1)}, 總=${(i1 + i2).toFixed(1)}mA)`
+        };
+      }
+      const effV = state.capVoltage;
+      const active = !fault && effV > 1.85;
+      const vr = active ? Math.max(0, effV - Vled) : 0;
+      const i_mA = active ? (vr / R) * 1000 : 0;
+      return {
+        led1Lit: active, led2Lit: false, overload: i_mA > 25,
+        iTotal: i_mA, iB1: i_mA, iB2: 0,
+        vBat: V, vCap: effV, vRes: vr, vLed1: active ? Math.min(Vled, effV) : 0, vLed2: 0,
+        statusText: fault ? '⚠ LED 反接（電容充電中但 LED 不亮）' : on ? `⚡ 充電並發亮中 (電容 ${effV.toFixed(1)}V)` : (effV > 1.85 ? `🔋 斷電！電容緩慢放電維持發亮 (${effV.toFixed(1)}V)` : '開關關閉（電容已放電完畢）')
+      };
+    }
+
+    function startCapLoop() {
+      clearInterval(state.capTimer);
+      if (state.labType !== 'capacitor') return;
+      state.capTimer = setInterval(() => {
+        const target = state.labPower ? Number(state.labVolt) : 0;
+        if (state.labPower) {
+          state.capVoltage += (target - state.capVoltage) * 0.25;
+          if (Math.abs(target - state.capVoltage) < 0.05) state.capVoltage = target;
+        } else if (state.capVoltage > 0.05) {
+          const decay = state.labFault ? 0.02 : 0.085;
+          state.capVoltage = Math.max(0, state.capVoltage * (1 - decay) - 0.04);
+        } else {
+          state.capVoltage = 0;
+        }
+        const pct = Math.min(100, (state.capVoltage / Number(state.labVolt)) * 100);
+        document.getElementById('capChargeBar').style.width = `${pct.toFixed(0)}%`;
+        document.getElementById('capChargeText').textContent = `${state.capVoltage.toFixed(2)} V`;
+        renderLabBoard();
+        updateMultimeterLCD();
+      }, 120);
+    }
+
+    function renderLabBoard() {
+      const cfg = LAB_CONFIGS[state.labType];
+      const phys = computeLabPhysics();
+
+      document.getElementById('labTitle').textContent = cfg.title;
+      document.getElementById('labDesc').textContent = cfg.desc;
+      const badge = document.getElementById('labCircuitBadge');
+      badge.textContent = phys.statusText;
+      badge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${
+        phys.overload || state.labFault ? 'bg-amber-100 text-amber-900' : (phys.led1Lit || phys.led2Lit) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
+      }`;
+
+      const pwrBtn = document.getElementById('labPowerBtn');
+      pwrBtn.textContent = state.labPower ? '⏻ 切斷開關（斷電）' : '⏻ 閉合開關（通電）';
+      pwrBtn.className = `px-3 py-2.5 rounded-xl text-xs font-bold text-white shadow-sm transition ${
+        state.labPower ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+      }`;
+      document.getElementById('labFaultBtn').textContent = state.labFault ? cfg.faultLabelOn : cfg.faultLabelOff;
+      document.getElementById('capStatusRow').classList.toggle('hidden', state.labType !== 'capacitor');
+
+      const svg = document.getElementById('labBoardSvg');
+      let html = `
+        <!-- Breadboard Body -->
+        <rect x="116" y="16" width="548" height="296" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5" />
+        <!-- Unified Top Power Rails: Red (+) on top, Blue (-) below -->
+        <line x1="138" y1="28" x2="646" y2="28" stroke="#ef4444" stroke-width="2.5" />
+        <line x1="138" y1="60" x2="646" y2="60" stroke="#2563eb" stroke-width="2.5" />
+        <text x="128" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626">+</text>
+        <text x="128" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#2563eb">−</text>
+        <text x="654" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626">+</text>
+        <text x="654" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#2563eb">−</text>
+
+        <!-- Unified Bottom Power Rails: Red (+) on top, Blue (-) on bottom -->
+        <line x1="138" y1="264" x2="646" y2="264" stroke="#ef4444" stroke-width="2.5" />
+        <line x1="138" y1="296" x2="646" y2="296" stroke="#2563eb" stroke-width="2.5" />
+        <text x="128" y="276" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626">+</text>
+        <text x="128" y="292" text-anchor="middle" font-size="15" font-weight="900" fill="#2563eb">−</text>
+        <text x="654" y="276" text-anchor="middle" font-size="13" font-weight="900" fill="#dc2626">+</text>
+        <text x="654" y="292" text-anchor="middle" font-size="15" font-weight="900" fill="#2563eb">−</text>
+
+        <!-- Center IC Trench -->
+        <rect x="132" y="155" width="516" height="14" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1" />
+        <text x="390" y="165" text-anchor="middle" font-size="9" font-weight="bold" fill="#475569">中央隔離凹槽（上下 5 孔排互不導通）</text>
+      `;
+
+      // Subtle vertical 5-hole strip guides + Column Numbers (1..14) + Exact Grid Holes
+      for (let c = 1; c <= 14; c++) {
+        const x = BB.x(c);
+        html += `<rect x="${x - 8}" y="73" width="16" height="78" rx="4" fill="#e2e8f0" fill-opacity="0.45" />`;
+        html += `<rect x="${x - 8}" y="173" width="16" height="78" rx="4" fill="#e2e8f0" fill-opacity="0.45" />`;
+        html += `<text x="${x}" y="71" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#64748b">${c}</text>`;
+        // Rails
+        html += `<circle cx="${x}" cy="${BB.y['top+']}" r="3" fill="#dc2626" opacity="0.65" />`;
+        html += `<circle cx="${x}" cy="${BB.y['top-']}" r="3" fill="#2563eb" opacity="0.65" />`;
+        html += `<circle cx="${x}" cy="${BB.y['bot+']}" r="3" fill="#dc2626" opacity="0.65" />`;
+        html += `<circle cx="${x}" cy="${BB.y['bot-']}" r="3" fill="#2563eb" opacity="0.65" />`;
+        // 5-hole top & bottom strips
+        ['a','b','c','d','e','f','g','h','i','j'].forEach(r => {
+          html += `<circle cx="${x}" cy="${BB.y[r]}" r="3" fill="#475569" />`;
+        });
+      }
+
+      // Left Battery Pack: Red (+) -> top+ rail (y=36), Black (-) -> bot- BLUE rail (y=288)
+      html += `
+        <rect x="14" y="106" width="84" height="114" rx="10" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+        <rect x="14" y="106" width="84" height="32" rx="8" fill="#d97706" />
+        <text x="56" y="127" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">電池組</text>
+        <text x="56" y="164" text-anchor="middle" font-size="18" fill="#38bdf8" font-weight="bold">${state.labVolt} V</text>
+        <text x="56" y="186" text-anchor="middle" font-size="10" fill="#94a3b8">DC 直流電源</text>
+        <text x="42" y="96" font-size="12" font-weight="900" fill="#dc2626">+</text>
+        <text x="42" y="236" font-size="14" font-weight="900" fill="#1e293b">−</text>
+        <!-- Red (+) Wire to Top Red (+) Rail Col 1 -->
+        <path d="M56 106 L56 ${BB.y['top+']} L${BB.x(1)} ${BB.y['top+']}" fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" />
+        <circle cx="${BB.x(1)}" cy="${BB.y['top+']}" r="4.2" fill="#dc2626" />
+        <!-- Black (-) Wire to Bottom Blue (-) Rail Col 1 -->
+        <path d="M56 220 L56 ${BB.y['bot-']} L${BB.x(1)} ${BB.y['bot-']}" fill="none" stroke="#0f172a" stroke-width="4" stroke-linejoin="round" />
+        <circle cx="${BB.x(1)}" cy="${BB.y['bot-']}" r="4.2" fill="#0f172a" />
+      `;
+
+      // Helper: Jumper wire with exact hole pin dots
+      const wire = (c1, r1, c2, r2, color) => {
+        const x1 = BB.x(c1), y1 = BB.y[r1], x2 = BB.x(c2), y2 = BB.y[r2];
+        return `
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="3.6" stroke-linecap="round" />
+          <circle cx="${x1}" cy="${y1}" r="4" fill="${color}" stroke="#ffffff" stroke-width="1" />
+          <circle cx="${x2}" cy="${y2}" r="4" fill="${color}" stroke="#ffffff" stroke-width="1" />
+        `;
+      };
+
+      // Helper: Switch bridging Col 2 (c) -> Col 4 (c) (TWO DIFFERENT vertical strips!)
+      const drawSwitch = () => {
+        const x1 = BB.x(2), x2 = BB.x(4), y = BB.y.c;
+        const mx = (x1 + x2) / 2;
+        return `
+          ${wire(2, 'top+', 2, 'a', '#dc2626')}
+          <!-- Left & Right Switch Legs plugging into Col 2c and Col 4c -->
+          <line x1="${x1}" y1="${y}" x2="${x1 + 12}" y2="${y}" stroke="#64748b" stroke-width="3.5" />
+          <line x1="${x2 - 12}" y1="${y}" x2="${x2}" y2="${y}" stroke="#64748b" stroke-width="3.5" />
+          <circle cx="${x1}" cy="${y}" r="4" fill="#334155" stroke="#fff" stroke-width="1" />
+          <circle cx="${x2}" cy="${y}" r="4" fill="#334155" stroke="#fff" stroke-width="1" />
+          <!-- Switch Housing -->
+          <rect x="${mx - 24}" y="${y - 16}" width="48" height="32" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
+          <!-- Internal Contact Symbol (Open vs Closed) -->
+          <circle cx="${mx - 12}" cy="${y + 2}" r="3" fill="#f8fafc" />
+          <circle cx="${mx + 12}" cy="${y + 2}" r="3" fill="#f8fafc" />
+          <line x1="${mx - 12}" y1="${y + 2}" x2="${mx + 12}" y2="${state.labPower ? y + 2 : y - 9}" stroke="${state.labPower ? '#4ade80' : '#f87171'}" stroke-width="3" stroke-linecap="round" />
+          <text x="${mx}" y="${y - 20}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">開關(${state.labPower ? 'ON導通' : 'OFF斷開'})</text>
+        `;
+      };
+
+      // Helper: Resistor bridging c1 -> c2 at row r (exact hole pins!)
+      const drawResistor = (c1, c2, r, label) => {
+        const x1 = BB.x(c1), x2 = BB.x(c2), y = BB.y[r], mx = (x1 + x2) / 2;
+        return `
+          <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#64748b" stroke-width="3.2" />
+          <circle cx="${x1}" cy="${y}" r="3.8" fill="#475569" stroke="#fff" stroke-width="1" />
+          <circle cx="${x2}" cy="${y}" r="3.8" fill="#475569" stroke="#fff" stroke-width="1" />
+          <rect x="${mx - 24}" y="${y - 10}" width="48" height="20" rx="6" fill="#fde68a" stroke="#b45309" stroke-width="1.8" />
+          <rect x="${mx - 15}" y="${y - 10}" width="4.5" height="20" fill="#f97316" />
+          <rect x="${mx - 6}" y="${y - 10}" width="4.5" height="20" fill="#f97316" />
+          <rect x="${mx + 3}" y="${y - 10}" width="4.5" height="20" fill="#92400e" />
+          <rect x="${mx + 13}" y="${y - 10}" width="3.5" height="20" fill="#eab308" />
+          <text x="${mx}" y="${y - 14}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#92400e">${label}</text>
+        `;
+      };
+
+      // Helper: LED bridging TWO distinct columns c1 (anode +) and c2 (cathode -) at row r
+      const drawLed = (c1, c2, r, lit, color, label, reversed = false, removed = false) => {
+        const x1 = BB.x(c1), x2 = BB.x(c2), y = BB.y[r], mx = (x1 + x2) / 2;
+        if (removed) {
+          return `
+            <rect x="${mx - 26}" y="${y - 15}" width="52" height="30" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <text x="${mx}" y="${y + 3}" text-anchor="middle" font-size="9" font-weight="bold" fill="#b91c1c">已拔除</text>
+          `;
+        }
+        const glowOp = lit ? (phys.overload ? 0.9 : Math.max(0.28, Math.min(0.8, phys.iTotal / 20))) : 0;
+        return `
+          <!-- Two distinct bent leads dropping right into holes (c1, r) and (c2, r) -->
+          <path d="M${x1} ${y} L${x1} ${y - 12} L${mx - 8} ${y - 12}" fill="none" stroke="#475569" stroke-width="2.8" stroke-linejoin="round" />
+          <path d="M${x2} ${y} L${x2} ${y - 12} L${mx + 8} ${y - 12}" fill="none" stroke="#475569" stroke-width="2.8" stroke-linejoin="round" />
+          <circle cx="${x1}" cy="${y}" r="4" fill="${reversed ? '#475569' : '#dc2626'}" stroke="#fff" stroke-width="1" />
+          <circle cx="${x2}" cy="${y}" r="4" fill="${reversed ? '#dc2626' : '#475569'}" stroke="#fff" stroke-width="1" />
+          ${lit ? `<circle cx="${mx}" cy="${y - 12}" r="24" fill="${phys.overload ? '#fde047' : color}" opacity="${glowOp.toFixed(2)}" />` : ''}
+          <circle cx="${mx}" cy="${y - 12}" r="12" fill="${lit ? (phys.overload ? '#fef08a' : color) : '#94a3b8'}" stroke="#1e293b" stroke-width="1.8" />
+          <text x="${x1 - 7}" y="${y + 12}" font-size="10" font-weight="900" fill="${reversed ? '#475569' : '#dc2626'}">${reversed ? '−' : '+'}</text>
+          <text x="${x2 + 2}" y="${y + 12}" font-size="10" font-weight="900" fill="${reversed ? '#dc2626' : '#475569'}">${reversed ? '+' : '−'}</text>
+          <text x="${mx}" y="${y - 27}" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">${label}${reversed ? '(反接)' : ''}</text>
+        `;
+      };
+
+      // Render Common Switch (Col 2 -> Col 4)
+      html += drawSwitch();
+
+      // Render Each Experiment's Exact Verified Wiring
+      if (state.labType === 'basic') {
+        html += wire(4, 'b', 6, 'b', '#f59e0b');
+        html += drawResistor(6, 9, 'c', `${state.labRes}Ω`);
+        html += wire(9, 'b', 11, 'b', '#3b82f6');
+        html += drawLed(11, 13, 'c', phys.led1Lit, '#ef4444', '紅光LED', state.labFault, false);
+        html += wire(13, 'e', 13, 'bot-', '#0f172a');
+      } else if (state.labType === 'series') {
+        html += drawResistor(4, 7, 'd', `${state.labRes}Ω`);
+        html += drawLed(7, 9, 'b', phys.led1Lit, '#ef4444', 'LED1(紅)', false, state.labFault);
+        html += wire(9, 'd', 11, 'd', '#3b82f6');
+        html += drawLed(11, 13, 'b', phys.led2Lit, '#f59e0b', 'LED2(黃)', false, false);
+        html += wire(13, 'e', 13, 'bot-', '#0f172a');
+      } else if (state.labType === 'parallel') {
+        // Shared node at Col 6 (top strip) -> taps across trench to Col 6 (bottom strip)
+        html += wire(4, 'b', 6, 'b', '#f59e0b');
+        // Branch 1 (Top a-e)
+        html += drawResistor(6, 9, 'c', `R1 ${state.labRes}Ω`);
+        html += wire(9, 'b', 11, 'b', '#3b82f6');
+        html += drawLed(11, 13, 'c', phys.led1Lit, '#ef4444', '支路1 LED', false, state.labFault);
+        // Branch 1 negative return cleanly routed via Col 14 to Blue (-) rail
+        html += wire(13, 'd', 14, 'd', '#0f172a');
+        html += wire(14, 'e', 14, 'bot-', '#0f172a');
+        // Branch 2 (Bottom f-j)
+        html += wire(6, 'e', 6, 'f', '#f59e0b');
+        html += drawResistor(6, 9, 'h', `R2 ${state.labRes}Ω`);
+        html += wire(9, 'g', 11, 'g', '#3b82f6');
+        html += drawLed(11, 13, 'h', phys.led2Lit, '#10b981', '支路2 LED', false, false);
+        // Branch 2 negative return straight down Col 13 to Blue (-) rail
+        html += wire(13, 'j', 13, 'bot-', '#0f172a');
+      } else if (state.labType === 'capacitor') {
+        html += wire(4, 'b', 6, 'b', '#f59e0b');
+        // Electrolytic Capacitor: Top (+) leg in Col 6c, Bottom (-) leg in Col 6h (white '-' band on BOTTOM!)
+        const cx = BB.x(6);
+        html += `
+          <line x1="${cx}" y1="${BB.y.c}" x2="${cx}" y2="${BB.y.h}" stroke="#475569" stroke-width="3" />
+          <circle cx="${cx}" cy="${BB.y.c}" r="4" fill="#dc2626" stroke="#fff" stroke-width="1" />
+          <circle cx="${cx}" cy="${BB.y.h}" r="4" fill="#0f172a" stroke="#fff" stroke-width="1" />
+          <!-- Capacitor Cylinder Body: Dark Blue (+) on Top, White/Grey (-) Stripe on Bottom! -->
+          <rect x="${cx - 22}" y="138" width="44" height="54" rx="7" fill="#1e3a8a" stroke="#0f172a" stroke-width="2" />
+          <rect x="${cx - 22}" y="172" width="44" height="20" rx="4" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5" />
+          <text x="${cx}" y="151" text-anchor="middle" font-size="10" fill="#fca5a5" font-weight="900">+ 正極</text>
+          <text x="${cx}" y="165" text-anchor="middle" font-size="9" fill="#93c5fd" font-weight="bold">1000µF</text>
+          <text x="${cx}" y="186" text-anchor="middle" font-size="10" fill="#0f172a" font-weight="900">− 負極色帶</text>
+        `;
+        // Capacitor bottom (-) return to Blue (-) rail
+        html += wire(6, 'j', 6, 'bot-', '#0f172a');
+        // Resistor (6d -> 9d) -> Blue (9b -> 11b) -> LED (11c -> 13c) -> Black (13e -> bot-)
+        html += drawResistor(6, 9, 'd', `${state.labRes}Ω`);
+        html += wire(9, 'b', 11, 'b', '#3b82f6');
+        html += drawLed(11, 13, 'c', phys.led1Lit, '#ef4444', '紅光LED', state.labFault, false);
+        html += wire(13, 'e', 13, 'bot-', '#0f172a');
+      }
+
+      // Draw Active Multimeter Probes snapping cleanly to exact breadboard holes
+      if (state.dmmMode !== 'OFF' && state.dmmProbe) {
+        const pObj = cfg.probes.find(p => p.id === state.dmmProbe);
+        if (pObj) {
+          const [x1, y1] = pObj.xy1;
+          const [x2, y2] = pObj.xy2;
+          html += `
+            <line x1="${x1}" y1="${y1}" x2="${x1 - 16}" y2="${y1 - 24}" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round" />
+            <circle cx="${x1}" cy="${y1}" r="5.5" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+            <line x1="${x2}" y1="${y2}" x2="${x2 + 16}" y2="${y2 - 24}" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round" />
+            <circle cx="${x2}" cy="${y2}" r="5.5" fill="#0f172a" stroke="#ffffff" stroke-width="2" />
+          `;
+        }
+      }
+
+      svg.innerHTML = html;
+    }
+
+    function renderDmmProbes() {
+      const cfg = LAB_CONFIGS[state.labType];
+      const list = document.getElementById('dmmProbeList');
+      list.innerHTML = '';
+      cfg.probes.forEach(p => {
+        const isSel = state.dmmProbe === p.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3 py-1.5 rounded-lg text-left text-xs font-bold border transition flex items-center justify-between ${
+          isSel ? 'bg-slate-900 text-amber-300 border-slate-900 shadow' : 'bg-white/90 hover:bg-white text-slate-900 border-slate-800/40'
+        }`;
+        btn.innerHTML = `<span>🔴⚫ ${p.label}</span><span class="shrink-0 ml-1">${isSel ? '量測中' : ''}</span>`;
+        btn.addEventListener('click', () => {
+          state.dmmProbe = p.id;
+          if (state.dmmMode === 'OFF') {
+            state.dmmMode = p.id.startsWith('i_') ? 'DCA' : 'DCV';
+            updateDmmButtons();
+          }
+          renderDmmProbes();
+          renderLabBoard();
+          updateMultimeterLCD();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function updateDmmButtons() {
+      document.querySelectorAll('.dmm-mode-btn').forEach(b => {
+        const active = b.dataset.dmm === state.dmmMode;
+        b.className = active
+          ? 'dmm-mode-btn px-2.5 py-2 rounded-lg text-xs font-black bg-slate-900 text-amber-300 shadow'
+          : 'dmm-mode-btn px-2.5 py-2 rounded-lg text-xs font-black bg-white/90 hover:bg-white text-slate-900 border border-slate-800';
+      });
+    }
+
+    function updateMultimeterLCD() {
+      const modeEl = document.getElementById('dmmModeLcd');
+      const valEl = document.getElementById('dmmValueLcd');
+      const subEl = document.getElementById('dmmSubLcd');
+      const hintEl = document.getElementById('dmmHintBox');
+      const mode = state.dmmMode;
+      const probe = state.dmmProbe;
+      const cfg = LAB_CONFIGS[state.labType];
+      const pObj = cfg.probes.find(p => p.id === probe);
+      const phys = computeLabPhysics();
+
+      if (mode === 'OFF') {
+        modeEl.textContent = 'OFF';
+        valEl.textContent = '----';
+        subEl.textContent = '電表已關閉';
+        return;
+      }
+
+      modeEl.textContent = mode === 'DCV' ? 'DC VOLTS (V)' : mode === 'DCA' ? 'DC AMPS (mA)' : 'RESISTANCE (Ω)';
+
+      if (!probe || !pObj) {
+        valEl.textContent = '0.00';
+        subEl.textContent = '請點選下方量測點接觸探棒';
+        return;
+      }
+
+      if (mode === 'OHM') {
+        if (state.labPower || (state.labType === 'capacitor' && state.capVoltage > 0.5)) {
+          valEl.textContent = 'ERR!';
+          subEl.textContent = '⚠ 帶電不可測電阻！請先切斷開關';
+          hintEl.innerHTML = '<strong>🚨 電阻檔安全警告：</strong>量測電阻時必須先「關閉電源」，否則外部電壓會損壞電表或造成讀值錯誤！';
+          return;
+        }
+        if (probe === 'v_res') {
+          valEl.textContent = `${state.labRes} Ω`;
+          subEl.textContent = '✓ 斷電量測限流電阻值正確';
+        } else {
+          valEl.textContent = 'OL';
+          subEl.textContent = '非純電阻點（請改點「限流電阻兩端」）';
+        }
+        hintEl.innerHTML = `<strong>📍 目前探棒接點：</strong>${pObj.where}。`;
+        return;
+      }
+
+      if (mode === 'DCV') {
+        let v = 0;
+        if (probe === 'v_bat') v = phys.vBat;
+        else if (probe === 'v_res') v = phys.vRes;
+        else if (probe === 'v_led' || probe === 'v_led1') v = phys.vLed1;
+        else if (probe === 'v_led2') v = phys.vLed2;
+        else if (probe === 'v_cap') v = phys.vCap || 0;
+        else if (probe.startsWith('i_')) v = 0;
+        valEl.textContent = `${v.toFixed(2)} V`;
+        subEl.textContent = probe.startsWith('i_') ? '提示：此點為串聯電流點，請切換至 DCA 檔' : '✓ 並聯量測直流電壓';
+        hintEl.innerHTML = `<strong>📍 並聯測電壓：</strong>${pObj.where}。`;
+        return;
+      }
+
+      if (mode === 'DCA') {
+        if (probe === 'v_bat') {
+          valEl.textContent = 'FUSE!';
+          subEl.textContent = '🚨 嚴禁將電流檔直接並聯電池（會短路燒保險絲）';
+          hintEl.innerHTML = '<strong>🚨 電流檔警告：</strong>測電流一定要「串聯」在迴路中，絕對不可直接並聯電池兩端！';
+          return;
+        }
+        let mA = 0;
+        if (probe === 'i_loop' || probe === 'i_total') mA = phys.iTotal;
+        else if (probe === 'i_b1') mA = phys.iB1;
+        else if (probe === 'i_b2') mA = phys.iB2;
+        else {
+          valEl.textContent = '0.0 mA';
+          subEl.textContent = '請點選「串聯電流點」進行量測';
+          hintEl.innerHTML = '<strong>💡 提示：</strong>請在下方量測點選擇標有「電流」的串聯測試點。';
+          return;
+        }
+        valEl.textContent = `${mA.toFixed(1)} mA`;
+        subEl.textContent = '✓ 串聯量測迴路直流電流';
+        hintEl.innerHTML = `<strong>📍 串聯測電流：</strong>${pObj.where}。`;
+      }
+    }
+
+    // ==================== TAB 6: 30-QUESTION RANDOM CYCLING QUIZ ====================
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startNewQuizRound(incrementRound = true) {
+      if (incrementRound) state.quizRound += 1;
+      // Prioritize unseen questions so students cover all 30 questions smoothly across 3 rounds, then cycle cleanly!
+      let unseen = QUESTION_BANK.filter(q => !state.seenQuestionIds.has(q.id));
+      let picked = [];
+      if (unseen.length >= 10) {
+        picked = shuffleArray(unseen).slice(0, 10);
+      } else {
+        picked = shuffleArray(unseen);
+        const remaining = shuffleArray(QUESTION_BANK.filter(q => !picked.some(p => p.id === q.id)));
+        picked = picked.concat(remaining.slice(0, 10 - picked.length));
+      }
+      state.currentQuestions = picked;
+      state.quizAnswers = {};
+      state.quizSubmitted = false;
+      renderQuizTab();
+      if (incrementRound) {
+        showToast(`🎲 已從 30 題題庫中隨機抽出第 ${state.quizRound} 回合的 10 題！`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function renderQuizTab() {
+      document.getElementById('quizRoundBadge').textContent = `第 ${state.quizRound} 回合`;
+      document.getElementById('quizPoolBadge').textContent = `題庫進度：已練 ${state.seenQuestionIds.size} / ${QUESTION_BANK.length} 題`;
+
+      const container = document.getElementById('quizQuestionsContainer');
+      container.innerHTML = '';
+
+      state.currentQuestions.forEach((item, idx) => {
+        const chosen = state.quizAnswers[item.id];
+        const isCorrect = chosen === item.ans;
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border p-4 sm:p-5 shadow-sm ${
+          state.quizSubmitted ? (isCorrect ? 'border-emerald-300' : 'border-rose-300') : 'border-slate-200'
+        }`;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">第 ${idx + 1} 題・${item.topic}（題庫 #${item.id}）</span>
+            ${state.quizSubmitted ? `<span class="text-xs font-black ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}">${isCorrect ? '✓ 答對 (+10分)' : '✗ 答錯'}</span>` : ''}
+          </div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed mb-3">${item.q}</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${item.options.map((opt, optIdx) => {
+              let style = 'bg-slate-50 hover:bg-blue-50 border-slate-200 text-slate-800';
+              if (state.quizSubmitted) {
+                if (optIdx === item.ans) style = 'bg-emerald-600 text-white border-emerald-600 font-bold';
+                else if (chosen === optIdx && chosen !== item.ans) style = 'bg-rose-600 text-white border-rose-600 font-bold';
+                else style = 'bg-slate-50 border-slate-200 text-slate-400';
+              } else if (chosen === optIdx) {
+                style = 'bg-blue-700 text-white border-blue-700 font-bold shadow-sm';
+              }
+              return `<button type="button" data-qid="${item.id}" data-opt="${optIdx}" class="quiz-opt-btn text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border transition ${style}" ${state.quizSubmitted ? 'disabled' : ''}>${opt}</button>`;
+            }).join('')}
+          </div>
+          ${state.quizSubmitted ? `<div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed"><strong class="text-blue-800">💡 詳解：</strong>${item.explain}</div>` : ''}
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.quizSubmitted) return;
+          state.quizAnswers[Number(btn.dataset.qid)] = Number(btn.dataset.opt);
+          renderQuizTab();
+        });
+      });
+
+      const box = document.getElementById('quizResultBox');
+      if (!state.quizSubmitted) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      let ok = 0;
+      state.currentQuestions.forEach(q => {
+        if (state.quizAnswers[q.id] === q.ans) ok++;
+      });
+      const score = ok * 10;
+      const title = score >= 90 ? '🥇 太棒了！麵包板與電路大師' : score >= 70 ? '🥈 表現優秀！基礎觀念很穩固' : '🔧 加油！看完下方詳解再抽新題挑戰';
+
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold text-blue-700">第 ${state.quizRound} 回合測驗結果（累計已練習 ${state.seenQuestionIds.size} / ${QUESTION_BANK.length} 題）</div>
+            <h3 class="text-xl font-black text-slate-900 mt-0.5">${title}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">請逐題檢視下方綠色正確答案與詳解，複習完畢後點選右側按鈕即可從 30 題題庫再隨機抽 10 題繼續循環練習！</p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-center bg-blue-50 border border-blue-200 rounded-2xl px-5 py-2.5">
+              <div class="text-xs text-blue-800 font-bold">本回分數</div>
+              <div class="text-3xl font-black text-blue-700">${score} <span class="text-sm">/ 100</span></div>
+            </div>
+            <button id="quizNextRoundInsideBtn" type="button" class="px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow transition">🎲 再抽新 10 題</button>
+          </div>
+        </div>
+      `;
+      box.classList.remove('hidden');
+      document.getElementById('quizNextRoundInsideBtn').addEventListener('click', () => startNewQuizRound(true));
+    }
+
+    // ==================== INIT & EVENT WIRING ====================
+    function initApp() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll('.goto-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+      });
+
+      // Tab 2 Ohm
+      document.getElementById('ohmVSlider').addEventListener('input', e => {
+        state.ohmV = Number(e.target.value);
+        updateOhmSim();
+      });
+      document.getElementById('ohmRSlider').addEventListener('input', e => {
+        state.ohmR = Number(e.target.value);
+        updateOhmSim();
+      });
+
+      // Tab 3 Series / Parallel
+      document.getElementById('toggleSeriesBreakBtn').addEventListener('click', () => {
+        state.seriesBroken = !state.seriesBroken;
+        updateSeriesParallelUI();
+      });
+      document.getElementById('toggleParallelBreakBtn').addEventListener('click', () => {
+        state.parallelBroken = !state.parallelBroken;
+        updateSeriesParallelUI();
+      });
+
+      // Tab 4 Breadboard X-Ray
+      document.getElementById('xrayToggle').addEventListener('change', e => {
+        state.bbXray = e.target.checked;
+        renderBreadboardExplainer();
+      });
+
+      // Tab 5 Lab Presets & Controls
+      document.querySelectorAll('.lab-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.labType = btn.dataset.lab;
+          state.labFault = false;
+          state.labPower = false;
+          state.capVoltage = 0;
+          state.dmmProbe = LAB_CONFIGS[state.labType].probes[0].id;
+          clearInterval(state.capTimer);
+          if (state.labType === 'capacitor') startCapLoop();
+
+          document.querySelectorAll('.lab-preset-btn').forEach(b => {
+            b.className = b.dataset.lab === state.labType
+              ? 'lab-preset-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white shadow-sm transition'
+              : 'lab-preset-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
+          });
+          renderDmmProbes();
+          renderLabBoard();
+          updateMultimeterLCD();
+        });
+      });
+
+      document.getElementById('labPowerBtn').addEventListener('click', () => {
+        state.labPower = !state.labPower;
+        renderLabBoard();
+        updateMultimeterLCD();
+      });
+      document.getElementById('labVoltSelect').addEventListener('change', e => {
+        state.labVolt = Number(e.target.value);
+        renderLabBoard();
+        updateMultimeterLCD();
+      });
+      document.getElementById('labResSelect').addEventListener('change', e => {
+        state.labRes = Number(e.target.value);
+        renderLabBoard();
+        updateMultimeterLCD();
+      });
+      document.getElementById('labFaultBtn').addEventListener('click', () => {
+        state.labFault = !state.labFault;
+        renderLabBoard();
+        updateMultimeterLCD();
+      });
+
+      // DMM Mode Buttons
+      document.querySelectorAll('.dmm-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dmmMode = btn.dataset.dmm;
+          if (state.dmmMode !== 'OFF' && !state.dmmProbe) {
+            state.dmmProbe = LAB_CONFIGS[state.labType].probes[0].id;
+          }
+          updateDmmButtons();
+          renderDmmProbes();
+          renderLabBoard();
+          updateMultimeterLCD();
+        });
+      });
+
+      // Tab 6 Quiz Buttons
+      document.getElementById('quizSubmitBtn').addEventListener('click', () => {
+        const answered = Object.keys(state.quizAnswers).length;
+        if (answered < state.currentQuestions.length) {
+          showToast(`還有 ${state.currentQuestions.length - answered} 題尚未作答，請全部作答後再交卷！`, true);
+          return;
+        }
+        state.quizSubmitted = true;
+        state.currentQuestions.forEach(q => state.seenQuestionIds.add(q.id));
+        renderQuizTab();
+        updateProgress();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('quizNewRoundBtn').addEventListener('click', () => startNewQuizRound(true));
+
+      // Initial renders
+      renderPartsTab();
+      updateOhmSim();
+      updateSeriesParallelUI();
+      renderBreadboardExplainer();
+      state.dmmProbe = LAB_CONFIGS.basic.probes[0].id;
+      updateDmmButtons();
+      renderDmmProbes();
+      renderLabBoard();
+      updateMultimeterLCD();
+      startNewQuizRound(false);
+      updateProgress();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
